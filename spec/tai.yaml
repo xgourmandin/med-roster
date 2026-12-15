@@ -1,0 +1,6 @@
+approvers:
+  default: { required: 1, people: [xgourmandin] }
+tests:
+  runner: cucumber-jvm
+  commands:
+    - mise exec -- ./gradlew test --console=plain

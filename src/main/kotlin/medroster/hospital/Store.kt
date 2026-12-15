@@ -1,0 +1,79 @@
+package medroster.hospital
+
+import java.util.UUID
+
+/** Storage for the hospital configuration, services, agents and rosters. */
+interface HospitalStore {
+    /** Runs [block] atomically. */
+    fun <T> transaction(block: () -> T): T
+
+    fun newId(): String = UUID.randomUUID().toString()
+
+    fun user(id: String): User?
+
+    fun hospitalConfiguration(): HospitalConfiguration
+    fun saveHospitalConfiguration(configuration: HospitalConfiguration)
+
+    fun services(): List<Service>
+    fun service(id: String): Service?
+    fun insertService(service: Service)
+    fun updateService(service: Service)
+    fun deleteService(id: String)
+
+    fun agents(): List<Agent>
+    fun agentsOfService(serviceId: String): List<Agent>
+    fun saveAgent(agent: Agent)
+
+    fun rostersOfService(serviceId: String): List<Roster>
+    fun insertRoster(roster: Roster)
+    fun deleteRosters(ids: Collection<String>)
+}
+
+/** In-memory store, for tests and local runs without a database. */
+class InMemoryHospitalStore : HospitalStore {
+    private val users = LinkedHashMap<String, User>()
+    private var configuration = HospitalConfiguration()
+    private val services = LinkedHashMap<String, Service>()
+    private val agents = LinkedHashMap<String, Agent>()
+    private val rosters = LinkedHashMap<String, Roster>()
+
+    fun addUser(user: User) {
+        users[user.id] = user
+    }
+
+    @Synchronized
+    override fun <T> transaction(block: () -> T): T = block()
+
+    override fun user(id: String): User? = users[id]
+
+    override fun hospitalConfiguration(): HospitalConfiguration = configuration
+    override fun saveHospitalConfiguration(configuration: HospitalConfiguration) {
+        this.configuration = configuration
+    }
+
+    override fun services(): List<Service> = services.values.toList()
+    override fun service(id: String): Service? = services[id]
+    override fun insertService(service: Service) {
+        services[service.id] = service
+    }
+    override fun updateService(service: Service) {
+        services[service.id] = service
+    }
+    override fun deleteService(id: String) {
+        services.remove(id)
+    }
+
+    override fun agents(): List<Agent> = agents.values.toList()
+    override fun agentsOfService(serviceId: String): List<Agent> = agents.values.filter { it.serviceId == serviceId }
+    override fun saveAgent(agent: Agent) {
+        agents[agent.id] = agent
+    }
+
+    override fun rostersOfService(serviceId: String): List<Roster> = rosters.values.filter { it.serviceId == serviceId }
+    override fun insertRoster(roster: Roster) {
+        rosters[roster.id] = roster
+    }
+    override fun deleteRosters(ids: Collection<String>) {
+        ids.forEach { rosters.remove(it) }
+    }
+}
