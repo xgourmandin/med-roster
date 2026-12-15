@@ -1,0 +1,185 @@
+package medroster.hospital
+
+import com.zaxxer.hikari.HikariConfig
+import com.zaxxer.hikari.HikariDataSource
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import java.time.LocalDate
+import java.time.YearMonth
+import java.util.UUID
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Persistence round trips of [JooqHospitalStore] against the local Supabase
+ * Postgres (`npx supabase start`, migrations applied). Tagged "postgres": not
+ * part of `./gradlew test` or `tai test`; run with `./gradlew test -PincludeTags=postgres`.
+ *
+ * Checks that what the store writes reads back the same, not business rules
+ * (those are covered by the tai-generated tests). Every row it creates is
+ * removed afterwards; service names and codes carry a random suffix.
+ */
+@Tag("postgres")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class JooqHospitalStoreIT {
+    private val dataSource = HikariDataSource(
+        HikariConfig().apply {
+            jdbcUrl = System.getenv("TEST_DATABASE_URL") ?: "jdbc:postgresql://127.0.0.1:54322/postgres"
+            username = System.getenv("TEST_DATABASE_USER") ?: "postgres"
+            password = System.getenv("TEST_DATABASE_PASSWORD") ?: "postgres"
+            maximumPoolSize = 2
+        },
+    )
+    private val store = JooqHospitalStore(dataSource)
+    private val hospital = HospitalAdmin(store)
+    private val suffix = UUID.randomUUID().toString().take(8)
+
+    private val adminId = UUID.randomUUID()
+    private val cadreId = UUID.randomUUID()
+    private val otherCadreId = UUID.randomUUID()
+    private lateinit var admin: User
+    private val serviceIds = mutableListOf<String>()
+    private val agentIds = mutableListOf<UUID>()
+    private var savedConfiguration: HospitalConfiguration? = null
+
+    private fun sql(statement: String, vararg params: Any?) = dataSource.connection.use { c ->
+        c.prepareStatement(statement).use { st ->
+            params.forEachIndexed { i, p -> st.setObject(i + 1, p) }
+            st.executeUpdate()
+        }
+    }
+
+    @BeforeAll
+    fun users() {
+        listOf(adminId to "admin", cadreId to "cadre_de_sante", otherCadreId to "cadre_de_sante").forEach { (id, role) ->
+            sql("insert into auth.users (id, aud, role, email) values (?, 'authenticated', 'authenticated', ?)", id, "it-$id@medroster.test")
+            sql("insert into public.app_users (id, role) values (?, ?)", id, role)
+        }
+        admin = store.user(adminId.toString())!!
+        savedConfiguration = store.hospitalConfiguration()
+    }
+
+    @AfterAll
+    fun cleanUp() {
+        serviceIds.forEach { sql("delete from public.services where id = ?", UUID.fromString(it)) }
+        agentIds.forEach { sql("delete from public.agents where id = ?", it) }
+        listOf(adminId, cadreId, otherCadreId).forEach { sql("delete from auth.users where id = ?", it) }
+        savedConfiguration?.let(store::saveHospitalConfiguration)
+        dataSource.close()
+    }
+
+    private fun <T> done(outcome: Outcome<T>): T = assertIs<Outcome.Done<T>>(outcome).value
+
+    private fun create(name: String, draft: ServiceDraft = ServiceDraft()): Service =
+        done(
+            hospital.createService(
+                admin,
+                draft.copy(
+                    name = "$name $suffix",
+                    code = "${name.take(4).uppercase()}-$suffix",
+                    cadreIds = draft.cadreIds ?: setOf(cadreId.toString()),
+                    nightPeriod = draft.nightPeriod ?: NightPeriod.DEFAULT,
+                ),
+            ),
+        ).also { serviceIds += it.id }
+
+    @Test
+    fun `user role is read back`() {
+        assertEquals(Role.ADMIN, admin.role)
+        assertEquals(Role.CADRE_DE_SANTE, store.user(cadreId.toString())?.role)
+        assertNull(store.user(UUID.randomUUID().toString()))
+        assertNull(store.user("not-a-uuid"))
+    }
+
+    @Test
+    fun `every service field round-trips`() {
+        val created = create(
+            "Reanimation",
+            ServiceDraft(
+                cadreIds = setOf(cadreId.toString(), otherCadreId.toString()),
+                nightPeriod = NightPeriod.FROM_22_TO_07,
+                continuityDerogation = true,
+                discontinuousDerogation = true,
+                homeCare = true,
+                comiteSocialOpinion = FormalRecord(LocalDate.of(2026, 11, 2), "CSE-7"),
+                dailyRest11hAgreement = true,
+                annualised = true,
+                collectiveAgreement = FormalRecord(LocalDate.of(2026, 10, 1), "ACC-1"),
+                chambreDeVeille = true,
+                internatAllYear = true,
+                oncallService = OncallService.PRELEVEMENT_TRANSPLANTATION,
+            ),
+        )
+        assertEquals(created, store.service(created.id))
+        assertTrue(store.services().any { it == created })
+    }
+
+    @Test
+    fun `an update clears optional fields and replaces cadres`() {
+        val created = create(
+            "Cardiologie",
+            ServiceDraft(annualised = true, collectiveAgreement = FormalRecord(LocalDate.of(2026, 10, 1), "ACC-1")),
+        )
+        val updated = done(
+            hospital.updateService(admin, created.id) {
+                it.copy(annualised = false, collectiveAgreement = null, cadreIds = setOf(otherCadreId.toString()))
+            },
+        )
+        val read = store.service(created.id)!!
+        assertEquals(updated, read)
+        assertNull(read.collectiveAgreement)
+        assertEquals(setOf(otherCadreId.toString()), read.cadreIds)
+    }
+
+    @Test
+    fun `the database refuses a duplicate name in another case`() {
+        val first = create("Pneumologie")
+        val duplicate = first.copy(id = UUID.randomUUID().toString(), name = first.name.uppercase(), code = "OTHER-$suffix")
+        val error = runCatching { store.insertService(duplicate) }.exceptionOrNull()
+        assertTrue(error != null && "services_name_ci_key" in error.toString(), "expected the lower(name) index to refuse, got $error")
+        assertNull(store.service(duplicate.id))
+    }
+
+    @Test
+    fun `a failed transaction writes nothing`() {
+        val id = UUID.randomUUID().toString()
+        val template = create("Urgences")
+        val aborted = runCatching {
+            store.transaction {
+                store.insertService(template.copy(id = id, name = "Rollback $suffix", code = "RB-$suffix"))
+                error("abort")
+            }
+        }
+        assertTrue(aborted.isFailure)
+        assertNull(store.service(id))
+    }
+
+    @Test
+    fun `deleting a service removes its rosters and keeps its agents unassigned`() {
+        val service = create("Pediatrie")
+        val agent = Agent(UUID.randomUUID().toString(), "Agent $suffix", Team.NUIT, WorkPattern.entries.first(), service.id)
+        agentIds += UUID.fromString(agent.id)
+        store.saveAgent(agent)
+        val roster = hospital.recordComputedRoster(service.id, YearMonth.of(2026, 3))!!
+        assertEquals(listOf(roster), store.rostersOfService(service.id))
+        assertEquals(listOf(agent), store.agentsOfService(service.id))
+
+        done(hospital.deleteService(admin, service.id, confirmed = true))
+
+        assertNull(store.service(service.id))
+        assertEquals(agent.copy(serviceId = null), store.agents().single { it.id == agent.id })
+        assertTrue(store.rostersOfService(service.id).isEmpty())
+    }
+
+    @Test
+    fun `hospital configuration round-trips`() {
+        val wanted = store.hospitalConfiguration().copy(artL5Establishment = false, category = EstablishmentCategory.entries.last())
+        store.saveHospitalConfiguration(wanted)
+        assertEquals(wanted, store.hospitalConfiguration())
+    }
+}

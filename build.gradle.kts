@@ -94,7 +94,16 @@ application {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    // Tests tagged "postgres" need the local Supabase database: they only run when
+    // asked for, e.g. `./gradlew test -PincludeTags=postgres` (tai test leaves them out).
+    val includeTags = providers.gradleProperty("includeTags").orNull
+    useJUnitPlatform {
+        if (includeTags != null) includeTags(*includeTags.split(",").toTypedArray()) else excludeTags("postgres")
+    }
+    if (includeTags != null) {
+        outputs.upToDateWhen { false }
+        filter { excludeTestsMatching("tai.*") } // the tai suites carry no such tag
+    }
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     testLogging {
         events("failed")

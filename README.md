@@ -26,4 +26,10 @@ npx supabase migration up
 ./gradlew jooqCodegen     # reads the local Supabase DB (127.0.0.1:54322)
 ```
 
+Integration tests against the local Supabase database are tagged `postgres` and left out of `./gradlew test`. Run them with:
+
+```bash
+./gradlew test -PincludeTags=postgres
+```
+
 Business rules live in `spec/` and follow the tai workflow described in `CLAUDE.md`.
