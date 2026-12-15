@@ -1,0 +1,110 @@
+domain: daily-limits
+rules:
+  - id: R-DAILY-001
+    statement: In continuous work, a day team's daily working time cannot exceed 9 hours.
+    kind: contextual
+    applies_in: [travail_continu_jour]
+    decision:
+      max_daily_hours: 9
+    examples:
+      - given: { team: jour, work_pattern: continu, shift_hours: 9 }
+        when: the shift is checked
+        then: { allowed: true }
+      - given: { team: jour, work_pattern: continu, shift_hours: 9.5 }
+        when: the shift is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 7 1°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-DAILY-002
+    statement: In continuous work, a night team's daily working time cannot exceed 10 hours.
+    kind: contextual
+    applies_in: [travail_continu_nuit]
+    decision:
+      max_daily_hours: 10
+    examples:
+      - given: { team: nuit, work_pattern: continu, shift_hours: 10 }
+        when: the shift is checked
+        then: { allowed: true }
+      - given: { team: nuit, work_pattern: continu, shift_hours: 11 }
+        when: the shift is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 7 1°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-DAILY-003
+    statement: When public-service continuity permanently requires it, the head of establishment may derogate from the continuous daily limit after the comité social's opinion, but the working-day amplitude cannot exceed 12 hours.
+    kind: contextual
+    applies_in: [derogation_continuite_service]
+    precedence: 1
+    decision:
+      max_daily_amplitude_hours: 12
+    examples:
+      - given: { continuity_derogation: true, shift: "07:00-19:00" }
+        when: the shift is checked
+        then: { allowed: true }
+      - given: { continuity_derogation: true, shift: "07:00-19:30" }
+        when: the shift is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 7 1°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-DAILY-004
+    statement: In discontinuous work, the working-day amplitude cannot exceed 10 h 30, split into at most 2 work periods (vacations) of at least 3 hours each.
+    kind: contextual
+    applies_in: [travail_discontinu]
+    decision:
+      max_daily_amplitude_hours: 10.5
+      max_vacations_per_day: 2
+      min_vacation_hours: 3
+    examples:
+      - given: { vacations: ["08:00-12:00", "14:30-18:30"] }
+        when: the day is checked
+        then: { allowed: true }
+      - given: { vacations: ["07:00-11:00", "14:00-18:00"] }
+        when: the day is checked
+        then: { allowed: false, reason: amplitude_over_10h30 }
+      - given: { vacations: ["08:00-10:00", "14:00-18:00"] }
+        when: the day is checked
+        then: { allowed: false, reason: vacation_under_3h }
+      - given: { vacations: ["08:00-11:00", "12:00-15:00", "15:30-18:30"] }
+        when: the day is checked
+        then: { allowed: false, reason: more_than_2_vacations }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 7 3°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-DAILY-005
+    statement: For home-care discontinuous work, the head of establishment may derogate from the discontinuous rules after the comité social's opinion, but the working-day amplitude cannot exceed 12 hours.
+    kind: contextual
+    applies_in: [domicile_discontinu_derogation]
+    precedence: 1
+    decision:
+      max_daily_amplitude_hours: 12
+    examples:
+      - given: { home_care: true, discontinuous_derogation: true, vacations: ["07:00-11:00", "15:00-19:00"] }
+        when: the day is checked
+        then: { allowed: true }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 19 al. 3" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-DAILY-006
+    statement: A 20-minute break is granted when daily working time exceeds 6 consecutive hours.
+    kind: invariant
+    decision:
+      break_minutes: 20
+      break_threshold_consecutive_hours: 6
+    examples:
+      - given: { consecutive_work_hours: 6.5 }
+        when: the shift's breaks are planned
+        then: { break_minutes: 20 }
+      - given: { consecutive_work_hours: 6 }
+        when: the shift's breaks are planned
+        then: { break_minutes: 0 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 7 4°" }
+    status: approved
+    approved_by: [xgourmandin]

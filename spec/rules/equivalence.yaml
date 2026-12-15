@@ -1,0 +1,101 @@
+domain: equivalence
+rules:
+  - id: R-EQUIV-001
+    statement: A chambre de veille presence runs from the residents' bedtime to their wake-up time, as set in the service roster, and cannot exceed 12 hours.
+    kind: contextual
+    applies_in: [regime_equivalence]
+    decision:
+      max_chambre_de_veille_hours: 12
+    examples:
+      - given: { bedtime: "21:00", wakeup: "07:00" }
+        when: the chambre de veille period is planned
+        then: { allowed: true, period_hours: 10 }
+      - given: { bedtime: "20:00", wakeup: "08:30" }
+        when: the chambre de veille period is planned
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 18 II" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EQUIV-002
+    statement: Each chambre de veille period counts as 3 hours of effective work for its first 9 hours and half an hour for each hour beyond 9.
+    kind: contextual
+    applies_in: [regime_equivalence]
+    decision:
+      chambre_de_veille_counting: { first_9_hours: 3, per_hour_beyond_9: 0.5 }
+    examples:
+      - given: { period_hours: 9, interventions: [] }
+        when: the period's effective time is computed
+        then: { counted_hours: 3 }
+      - given: { period_hours: 11, interventions: [] }
+        when: the period's effective time is computed
+        then: { counted_hours: 4 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 18 III" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EQUIV-003
+    statement: Interventions during a chambre de veille period count in full as effective work, with at least half an hour counted per intervention.
+    kind: contextual
+    applies_in: [regime_equivalence]
+    decision:
+      min_counted_hours_per_intervention: 0.5
+    examples:
+      - given: { intervention_minutes: 10 }
+        when: the intervention is counted
+        then: { counted_hours: 0.5 }
+      - given: { intervention_minutes: 50 }
+        when: the intervention is counted
+        then: { counted_hours: 0.8333 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 18 III" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EQUIV-004
+    statement: Under the equivalence regime, average weekly working time counted hour for hour cannot exceed 48 hours over any 4 consecutive months.
+    kind: contextual
+    applies_in: [regime_equivalence]
+    decision:
+      max_average_weekly_hours_any_4_months_hour_for_hour: 48
+    examples:
+      - given: { average_weekly_hours_hour_for_hour_over_4_months: 48 }
+        when: the period is checked
+        then: { allowed: true }
+      - given: { average_weekly_hours_hour_for_hour_over_4_months: 49 }
+        when: the period is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 18 IV 1°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EQUIV-005
+    statement: Under the equivalence regime, night work counted hour for hour cannot exceed 12 hours in any 24-hour period, and the agent gets rest at least equal to the hours worked beyond the 8th.
+    kind: contextual
+    applies_in: [regime_equivalence]
+    decision:
+      max_night_hours_per_24h_hour_for_hour: 12
+      rest_hours_owed: hours_beyond_8th
+    examples:
+      - given: { night_hours_in_24h_hour_for_hour: 11 }
+        when: the night is checked
+        then: { allowed: true, rest_hours_owed: 3 }
+      - given: { night_hours_in_24h_hour_for_hour: 13 }
+        when: the night is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 18 IV 2°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EQUIV-006
+    statement: Under the equivalence regime, the legal working time that chambre de veille periods are counted against is the 1 607-hour annual duration; the 1 670 h figure in Service-Public F573 is a typo.
+    kind: contextual
+    applies_in: [regime_equivalence]
+    decision:
+      annual_effective_hours_max: 1607
+    examples:
+      - given: { context: regime_equivalence }
+        when: the annual working-time target is computed
+        then: { annual_effective_hours_max: 1607 }
+    source: { type: interview, ref: "Xavier, 2026-12-15 (F573 « 1 670 heures » read as a typo for 1 607)" }
+    status: approved
+    approved_by: [xgourmandin]

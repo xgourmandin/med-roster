@@ -1,0 +1,106 @@
+# Situations named by Décret n° 2002-9 and Service-Public F573 that change behaviour.
+contexts:
+  - id: fph_agent
+    description: Any agent of an establishment listed in article L. 5 of the code général de la fonction publique (base context).
+    when:
+      establishment: art_L5_CGFP
+
+  - id: repos_variable
+    extends: [fph_agent]
+    description: Agent working at least 10 Sundays or public holidays in the calendar year (décret art. 2).
+    when:
+      sundays_or_holidays_worked_in_calendar_year: ">= 10"
+
+  - id: nuit_exclusive
+    extends: [fph_agent]
+    description: Agent doing at least 90 % of annual working time as night work (décret art. 2 and art. 7 2°).
+    when:
+      night_work_share_of_annual_time: ">= 0.90"
+
+  - id: alternance_jour_nuit
+    extends: [fph_agent]
+    description: Agent alternating day and night hours without reaching the exclusive-night threshold (décret art. 4).
+    when:
+      works_day_and_night: true
+      night_work_share_of_annual_time: "< 0.90"
+
+  - id: servitude_internat
+    extends: [fph_agent]
+    description: Agent in an establishment of L. 5 4°, 5° or 6° running as a boarding facility all year, regularly on nocturnal duty, with at least 10 nocturnal surveillances per quarter (décret art. 2).
+    when:
+      establishment_category: [L5_4, L5_5, L5_6]
+      internat_all_year: true
+      nocturnal_surveillances_per_quarter: ">= 10"
+
+  - id: regime_equivalence
+    extends: [fph_agent]
+    description: Full-time nurse, care assistant or socio-educational agent on a full-time post, responsible for nocturnal surveillance in a chambre de veille in an L. 5 4° to 6° establishment (décret art. 18 I).
+    when:
+      corps: [infirmiers, aides_soignants, socio_educatifs]
+      full_time: true
+      chambre_de_veille: true
+      establishment_category: [L5_4, L5_5, L5_6]
+
+  - id: decompte_en_jours
+    extends: [fph_agent]
+    description: Management staff, and agents whose working time cannot be predetermined and who have real autonomy, whose working time is counted in days (décret art. 12).
+    when:
+      time_counted_in_days: true
+
+  - id: travail_continu_jour
+    extends: [fph_agent]
+    description: Continuous work in a day team (décret art. 7 1°).
+    when:
+      work_pattern: continu
+      team: jour
+
+  - id: travail_continu_nuit
+    extends: [fph_agent]
+    description: Continuous work in a night team (décret art. 7 1°).
+    when:
+      work_pattern: continu
+      team: nuit
+
+  - id: derogation_continuite_service
+    extends: [fph_agent]
+    description: Continuous work where the head of establishment, after the comité social's opinion, derogates from the daily duration because public-service continuity permanently requires it (décret art. 7 1°).
+    when:
+      work_pattern: continu
+      continuity_derogation: true
+
+  - id: travail_discontinu
+    extends: [fph_agent]
+    description: Discontinuous work (décret art. 7 3°).
+    when:
+      work_pattern: discontinu
+
+  - id: domicile_discontinu_derogation
+    extends: [travail_discontinu]
+    description: Home-care discontinuous work where the head of establishment derogates from art. 7 3° after the comité social's opinion (décret art. 19).
+    when:
+      home_care: true
+      discontinuous_derogation: true
+
+  - id: repos_quotidien_11h
+    extends: [fph_agent]
+    description: Establishment where the head of establishment set the daily rest to 11 hours after a collective agreement (décret art. 6).
+    when:
+      daily_rest_11h_agreement: true
+
+  - id: cycle_irregulier
+    extends: [fph_agent]
+    description: Work cycle whose weekly hours vary from week to week (décret art. 9 and art. 11).
+    when:
+      cycle_regular: false
+
+  - id: annualisation
+    extends: [fph_agent]
+    description: Working time annualised over the calendar year instead of cycles, decided after a collective agreement (décret art. 9-1).
+    when:
+      annualised: true
+
+  - id: astreinte_prelevement_greffe
+    extends: [fph_agent]
+    description: On-call service organising organ harvesting and transplantation activities (décret art. 15 and art. 23).
+    when:
+      oncall_service: prelevement_transplantation

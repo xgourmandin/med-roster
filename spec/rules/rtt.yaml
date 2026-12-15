@@ -1,0 +1,71 @@
+domain: rtt
+rules:
+  - id: R-RTT-001
+    statement: RTT rest days are calculated in proportion to the effective work done in the cycle, before counting those days, and bring average working time back to 35 hours a week; reference values are 18 working days a year for 38 h a week, 12 for 37 h, 6 for 36 h and 3 for 35 h 30.
+    kind: invariant
+    decision:
+      rtt_days_per_year_by_weekly_hours: { "38": 18, "37": 12, "36": 6, "35.5": 3 }
+    examples:
+      - given: { cycle_weekly_hours: 38 }
+        when: the year's RTT days are computed
+        then: { rtt_working_days: 18 }
+      - given: { cycle_weekly_hours: 37 }
+        when: the year's RTT days are computed
+        then: { rtt_working_days: 12 }
+      - given: { cycle_weekly_hours: 36 }
+        when: the year's RTT days are computed
+        then: { rtt_working_days: 6 }
+      - given: { cycle_weekly_hours: 35.5 }
+        when: the year's RTT days are computed
+        then: { rtt_working_days: 3 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 10 and art. 11 al. 1" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-RTT-002
+    statement: For effective work between 38 h 20 and 39 h a week, RTT days are capped at 20 working days a year.
+    kind: invariant
+    decision:
+      rtt_days_cap: 20
+    examples:
+      - given: { cycle_weekly_hours: 39 }
+        when: the year's RTT days are computed
+        then: { rtt_working_days: 20 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 11 al. 2" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-RTT-004
+    statement: For weekly hours between the reference points (35 h = 0, 35 h 30 = 3, 36 h = 6, 37 h = 12, 38 h = 18, 38 h 20 = 20 working days a year), RTT days are interpolated linearly and any fraction is rounded up to the next half-day.
+    kind: invariant
+    decision:
+      rtt_days_between_points: linear_interpolation_round_up_half_day
+    examples:
+      - given: { cycle_weekly_hours: 37.5 }
+        when: the year's RTT days are computed
+        then: { rtt_working_days: 15 }
+      - given: { cycle_weekly_hours: 38.1667 }
+        when: the year's RTT days are computed
+        then: { rtt_working_days: 19 }
+      - given: { cycle_weekly_hours: 36.25 }
+        when: the year's RTT days are computed
+        then: { rtt_working_days: 7.5 }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (décret art. 11 « en proportion »; chose linear interpolation between the table points, rounded up to the half-day)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-RTT-003
+    statement: RTT days and hours may be taken outside the work cycle, up to 20 working days a year.
+    kind: invariant
+    decision:
+      max_rtt_days_outside_cycle_per_year: 20
+    examples:
+      - given: { rtt_days_already_taken_outside_cycle: 20 }
+        when: one more RTT day outside the cycle is requested
+        then: { allowed: false }
+      - given: { rtt_days_already_taken_outside_cycle: 19 }
+        when: one more RTT day outside the cycle is requested
+        then: { allowed: true }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 10" }
+    status: approved
+    approved_by: [xgourmandin]

@@ -1,0 +1,90 @@
+domain: rest
+rules:
+  - id: R-REST-001
+    statement: Agents get a daily rest of at least 12 consecutive hours.
+    kind: contextual
+    applies_in: [fph_agent]
+    precedence: 0
+    decision:
+      min_daily_rest_hours: 12
+    examples:
+      - given: { shift_end: "2026-03-02T21:00", next_shift_start: "2026-03-03T09:00" }
+        when: the gap between shifts is checked
+        then: { allowed: true }
+      - given: { shift_end: "2026-03-02T21:00", next_shift_start: "2026-03-03T07:00" }
+        when: the gap between shifts is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 6 al. 3" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-REST-002
+    statement: The head of establishment may set the daily rest to at least 11 consecutive hours, after a collective agreement.
+    kind: contextual
+    applies_in: [repos_quotidien_11h]
+    precedence: 1
+    decision:
+      min_daily_rest_hours: 11
+    examples:
+      - given: { daily_rest_11h_agreement: true, shift_end: "2026-03-02T21:00", next_shift_start: "2026-03-03T08:00" }
+        when: the gap between shifts is checked
+        then: { allowed: true }
+      - given: { daily_rest_11h_agreement: false, shift_end: "2026-03-02T21:00", next_shift_start: "2026-03-03T08:00" }
+        when: the gap between shifts is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 6 al. 4" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-REST-003
+    statement: Agents get a weekly rest of at least 36 consecutive hours.
+    kind: invariant
+    decision:
+      min_weekly_rest_hours: 36
+    examples:
+      - given: { longest_rest_in_week_hours: 36 }
+        when: the week is checked
+        then: { allowed: true }
+      - given: { longest_rest_in_week_hours: 35 }
+        when: the week is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 6 al. 3" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-REST-004
+    statement: Agents get 4 rest days per 2 weeks, at least 2 of them consecutive, including a Sunday.
+    kind: invariant
+    decision:
+      rest_days_per_two_weeks: 4
+      min_consecutive_rest_days: 2
+      consecutive_rest_includes_sunday: true
+    examples:
+      - given: { rest_days_in_two_weeks: ["Sat W1", "Sun W1", "Wed W2", "Thu W2"] }
+        when: the fortnight is checked
+        then: { allowed: true }
+      - given: { rest_days_in_two_weeks: ["Mon W1", "Tue W1", "Sun W1", "Sun W2"] }
+        when: the fortnight is checked
+        then: { allowed: false, reason: no_consecutive_pair_with_sunday }
+      - given: { rest_days_in_two_weeks: ["Sat W1", "Sun W1", "Wed W2"] }
+        when: the fortnight is checked
+        then: { allowed: false, reason: fewer_than_4_rest_days }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 6 al. 6" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-REST-005
+    statement: The "4 rest days per 2 weeks" rule is checked on fixed fortnights aligned on the Monday the work cycle starts, not on rolling 14-day windows.
+    kind: invariant
+    decision:
+      rest_days_window: fixed_fortnight_from_cycle_start_monday
+    examples:
+      - given: { cycle_start: "2026-03-02", rest_days: ["2026-03-07", "2026-03-08", "2026-03-11", "2026-03-12"] }
+        when: the fortnight 2026-03-02 to 2026-03-15 is checked
+        then: { allowed: true }
+      - given: { cycle_start: "2026-03-02", rest_days: ["2026-03-14", "2026-03-15", "2026-03-16", "2026-03-17"] }
+        when: the fortnight 2026-03-02 to 2026-03-15 is checked
+        then: { allowed: false, reason: fewer_than_4_rest_days }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (décret art. 6 does not say fixed or rolling; chose fixed fortnights)" }
+    status: approved
+    approved_by: [xgourmandin]

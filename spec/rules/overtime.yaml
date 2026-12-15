@@ -1,0 +1,79 @@
+domain: overtime
+rules:
+  - id: R-OVERTIME-001
+    statement: Overtime beyond the cycle's bounds is capped at 240 hours per year per agent.
+    kind: invariant
+    decision:
+      max_overtime_hours_per_year: 240
+    examples:
+      - given: { overtime_hours_this_year: 236, requested_overtime_hours: 4 }
+        when: the overtime is checked
+        then: { allowed: true }
+      - given: { overtime_hours_this_year: 238, requested_overtime_hours: 4 }
+        when: the overtime is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 15 al. 1" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-OVERTIME-002
+    statement: When the cycle lasts one month or less, overtime is capped at 20 hours per month per agent; when it lasts more than a month, the cap per cycle is the annual cap divided by 52 and multiplied by the number of weeks in the cycle.
+    kind: invariant
+    decision:
+      overtime_cap_per_period: { cycle_up_to_one_month: "20 h per month", cycle_over_one_month: "annual_cap / 52 * cycle_weeks" }
+    examples:
+      - given: { cycle_weeks: 4, overtime_hours_this_month: 20, requested_overtime_hours: 1 }
+        when: the overtime is checked
+        then: { allowed: false }
+      - given: { cycle_weeks: 12, annual_overtime_cap_hours: 240 }
+        when: the cycle's overtime cap is computed
+        then: { cycle_overtime_cap_hours: 55.38 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 15 al. 2" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-OVERTIME-005
+    statement: The per-cycle overtime cap for cycles over one month is kept at its exact value (annual cap / 52 × cycle weeks, no rounding) and compared with overtime counted to the minute.
+    kind: invariant
+    decision:
+      cycle_overtime_cap_rounding: none_compare_in_minutes
+    examples:
+      - given: { cycle_weeks: 12, cycle_overtime_minutes: 3323 }
+        when: the cycle's overtime is checked
+        then: { allowed: true }
+      - given: { cycle_weeks: 12, cycle_overtime_minutes: 3324 }
+        when: the cycle's overtime is checked
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (décret art. 15 al. 2 gives no rounding; chose the exact value, compared in minutes)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-OVERTIME-003
+    statement: Overtime done during on-call duty for organ harvesting and transplantation does not count toward the overtime caps, but the art. 6 guarantees (48 h per 7 days, daily and weekly rest) still apply.
+    kind: contextual
+    applies_in: [astreinte_prelevement_greffe]
+    decision:
+      overtime_counts_toward_caps: false
+    examples:
+      - given: { oncall_service: prelevement_transplantation, overtime_hours_this_year: 240, oncall_overtime_hours: 6, hours_in_7_days_incl_overtime: 46 }
+        when: the overtime is checked
+        then: { allowed: true }
+      - given: { oncall_service: prelevement_transplantation, oncall_overtime_hours: 6, hours_in_7_days_incl_overtime: 52 }
+        when: the overtime is checked
+        then: { allowed: false, reason: over_48h_in_7_days }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 15 al. 4" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-OVERTIME-004
+    statement: Overtime is either compensated by time off of at least equal duration or paid.
+    kind: invariant
+    decision:
+      overtime_compensation: [time_off_at_least_equal, payment]
+    examples:
+      - given: { overtime_hours: 5, compensation: time_off }
+        when: the compensation is computed
+        then: { min_time_off_hours: 5 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 15 al. 5" }
+    status: approved
+    approved_by: [xgourmandin]

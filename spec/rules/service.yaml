@@ -1,0 +1,169 @@
+domain: service
+rules:
+  - id: R-SERVICE-001
+    statement: "A service records the details later needed to compute its rosters: name, code, responsible cadres de santé, night period, continuity derogation, home-care discontinuous derogation, 11 h daily rest agreement, annualisation, chambre de veille, boarding all year (internat) and on-call type."
+    kind: invariant
+    decision:
+      service_fields: [name, code, cadres_de_sante, night_period, continuity_derogation, discontinuous_derogation, home_care, daily_rest_11h_agreement, annualised, chambre_de_veille, internat_all_year, oncall_service]
+    examples:
+      - given: { service: { name: Cardiologie, code: CARDIO, night_period: "22:00-07:00" } }
+        when: the admin saves the service
+        then: { saved_fields_include: [name, code, night_period] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: details needed later to compute the roster correctly; field list derived from the service-level contexts in spec/contexts/agents.yaml)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-002
+    statement: The day/night team is a property of each agent, not of the service; one service can hold night-only agents alongside agents alternating day and night.
+    kind: invariant
+    decision:
+      team_scope: agent
+    examples:
+      - given: { service: Cardiologie, agents: [{ name: A, team: nuit }, { name: B, team: jour_et_nuit }] }
+        when: the service is saved
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: a service may contain night-only agents alongside day/night agents)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-003
+    statement: The continuity derogation (R-DAILY-003) and the home-care discontinuous derogation (R-DAILY-005) are set on the service, and can only be turned on with the comité social's opinion recorded.
+    kind: invariant
+    decision:
+      derogation_scope: service
+      derogation_requires: comite_social_opinion_recorded
+    examples:
+      - given: { continuity_derogation: true, comite_social_opinion: { date: "2026-11-20", reference: "CSE-2026-14" } }
+        when: the admin saves the service
+        then: { allowed: true }
+      - given: { continuity_derogation: true, comite_social_opinion: null }
+        when: the admin saves the service
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: yes, derogations on the service with the comité social's opinion recorded)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-004
+    statement: The 11 h daily rest agreement (R-REST-002) and annualisation (R-CYCLE-003) are set per service, and can only be turned on with the collective agreement recorded.
+    kind: invariant
+    decision:
+      collective_agreement_settings_scope: service
+      collective_agreement_settings_require: collective_agreement_recorded
+    examples:
+      - given: { daily_rest_11h_agreement: true, collective_agreement: { date: "2026-10-01", reference: "ACC-2026-03" } }
+        when: the admin saves the service
+        then: { allowed: true }
+      - given: { annualised: true, collective_agreement: null }
+        when: the admin saves the service
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: by service, and the collective agreement is recorded)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-005
+    statement: A service's name and its code are each unique in the establishment.
+    kind: invariant
+    decision:
+      service_unique_fields: [name, code]
+      service_uniqueness_scope: establishment
+    examples:
+      - given: { existing_services: [{ name: Cardiologie, code: CARDIO }], new_service: { name: Cardiologie, code: CARDIO2 } }
+        when: the admin saves the new service
+        then: { allowed: false, reason: duplicate_name }
+      - given: { existing_services: [{ name: Cardiologie, code: CARDIO }], new_service: { name: Cardiologie B, code: CARDIO } }
+        when: the admin saves the new service
+        then: { allowed: false, reason: duplicate_code }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: yes, name/code unique)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-006
+    statement: An admin can delete a service only after an explicit confirmation; its rosters are deleted with it, but its agents are not deleted and are kept without a service, so they can be moved to another service later.
+    kind: invariant
+    decision:
+      service_deletion_requires: explicit_confirmation
+      agents_on_service_deletion: kept_unassigned
+      rosters_on_service_deletion: deleted
+    examples:
+      - given: { service: Cardiologie, agents: [A, B], rosters: ["2026-03"], confirmed: true }
+        when: the admin deletes the service
+        then: { service_deleted: true, rosters_deleted: ["2026-03"], agents_kept: [A, B], agents_service: null }
+      - given: { service: Cardiologie, confirmed: false }
+        when: the admin deletes the service
+        then: { service_deleted: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answers: yes but with caution and confirmation; agents are not deleted so they can be migrated to other services later; rosters are deleted)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-007
+    statement: Changing a service's night period does not change rosters already computed; the new night period applies from the next roster computed for the service.
+    kind: invariant
+    decision:
+      night_period_change_applies_to: rosters_computed_after_change
+    examples:
+      - given: { roster_2026_03_night_period: "21:00-06:00", new_night_period: "22:00-07:00" }
+        when: the admin changes the service's night period
+        then: { roster_2026_03_night_period: "21:00-06:00", next_roster_night_period: "22:00-07:00" }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: existing rosters unchanged, the change impacts the next roster computed)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-008
+    statement: The application manages a single establishment; every service belongs to it.
+    kind: invariant
+    decision:
+      establishments_managed: 1
+    examples:
+      - given: { establishments: 1 }
+        when: the admin creates a service
+        then: { service_establishment: the_establishment }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: one establishment)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-009
+    statement: When creating a service, its name, code, at least one cadre de santé and its night period are mandatory; every other service field is optional, and an optional setting left empty is off.
+    kind: invariant
+    decision:
+      service_mandatory_fields: [name, code, cadres_de_sante, night_period]
+      service_optional_field_when_empty: off
+    examples:
+      - given: { service: { name: Cardiologie, code: CARDIO, cadres: ["Dupont"], night_period: "21:00-06:00" } }
+        when: the admin saves the service
+        then: { allowed: true, continuity_derogation: false, annualised: false }
+      - given: { service: { name: Cardiologie, code: CARDIO, cadres: [], night_period: "21:00-06:00" } }
+        when: the admin saves the service
+        then: { allowed: false, reason: no_cadre }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: name, code, cadres, night period mandatory, the rest optional; 'empty means off' is Claude's reading, to confirm)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-010
+    statement: The work pattern (continuous or discontinuous) is a property of each agent, not of the service.
+    kind: invariant
+    decision:
+      work_pattern_scope: agent
+    examples:
+      - given: { service: Cardiologie, agents: [{ name: A, work_pattern: continu }, { name: B, work_pattern: discontinu }] }
+        when: the service is saved
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: per agent)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SERVICE-011
+    statement: The establishment's own facts (that it is an art. L5 CGFP establishment, and its category L5 4°, 5° or 6° if any) are set by an admin in the hospital configuration.
+    kind: invariant
+    decision:
+      establishment_facts_scope: hospital_configuration
+      establishment_facts_edit_role: admin
+    examples:
+      - given: { user_role: admin, establishment_category: L5_4 }
+        when: the user saves the hospital configuration
+        then: { allowed: true }
+      - given: { user_role: cadre_de_sante }
+        when: the user changes the establishment category
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: yes in the hospital config)" }
+    status: approved
+    approved_by: [xgourmandin]

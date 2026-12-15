@@ -1,0 +1,11 @@
+.tai/
+.claude/settings.local.json
+.gradle/
+build/
+.kotlin/
+*.iml
+.idea/
+supabase/.temp/
+supabase/.branches/
+.env
+.~lock.*#

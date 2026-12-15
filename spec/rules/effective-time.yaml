@@ -1,0 +1,109 @@
+domain: effective-time
+rules:
+  - id: R-EFFECTIVE-001
+    statement: Effective working time is the time during which the agent is at the employer's disposal and must follow its directives without being free to attend to personal matters.
+    kind: invariant
+    decision:
+      effective_time_definition: at_disposal_following_directives
+    examples:
+      - given: { at_employer_disposal: true, free_for_personal_matters: false }
+        when: the period is classified
+        then: { effective_work: true }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 5 al. 1" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EFFECTIVE-002
+    statement: Meal and break time count as effective work when the agent must be reachable at any moment to intervene immediately.
+    kind: invariant
+    decision:
+      break_counts_as_effective_when_reachable: true
+    examples:
+      - given: { period: meal_break, must_be_reachable_to_intervene: true }
+        when: the period is classified
+        then: { effective_work: true }
+      - given: { period: meal_break, must_be_reachable_to_intervene: false }
+        when: the period is classified
+        then: { effective_work: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 5 al. 2" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EFFECTIVE-003
+    statement: When the head of establishment makes a work uniform compulsory, dressing and undressing time counts as effective work.
+    kind: invariant
+    decision:
+      dressing_time_counts_as_effective_when_uniform_compulsory: true
+    examples:
+      - given: { uniform_compulsory: true, dressing_minutes: 10 }
+        when: the day's effective time is computed
+        then: { dressing_minutes_counted: 10 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 5 al. 3" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EFFECTIVE-004
+    statement: An agent counted in hours who cannot work the full day because of an authorised or justified absence is deemed to have worked one fifth of the weekly service obligation averaged over the cycle.
+    kind: invariant
+    decision:
+      absence_day_credit: one_fifth_of_average_weekly_obligation
+    examples:
+      - given: { average_weekly_obligation_hours: 35, absence: justified }
+        when: the absence day is credited
+        then: { credited_hours: 7 }
+      - given: { average_weekly_obligation_hours: 37.5, absence: authorised }
+        when: the absence day is credited
+        then: { credited_hours: 7.5 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 14 al. 1" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EFFECTIVE-005
+    statement: An agent away from the workstation for training under the training plan is credited with the training time actually done.
+    kind: invariant
+    decision:
+      training_credit: actual_duration
+    examples:
+      - given: { absence: training_plan, training_hours: 4 }
+        when: the day is credited
+        then: { credited_hours: 4 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 14 al. 2" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EFFECTIVE-006
+    statement: Night work covers at least 21:00 to 06:00, or any other 9 consecutive hours between 21:00 and 07:00.
+    kind: invariant
+    decision:
+      night_period: { minimum: "21:00-06:00", alternative: "9 consecutive hours within 21:00-07:00" }
+    examples:
+      - given: { night_period_setting: default, shift: "21:00-06:00" }
+        when: the shift's night hours are counted
+        then: { night_hours: 9 }
+      - given: { night_period_setting: "22:00-07:00", shift: "22:00-07:00" }
+        when: the shift's night hours are counted
+        then: { night_hours: 9 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 7 2°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-EFFECTIVE-007
+    statement: Each service sets its night period to either 21:00-06:00 or 22:00-07:00, defaulting to 21:00-06:00; night hours of that service's shifts are counted against it.
+    kind: invariant
+    decision:
+      night_period_scope: service
+      night_period_allowed_values: ["21:00-06:00", "22:00-07:00"]
+      night_period_default: "21:00-06:00"
+    examples:
+      - given: { service_night_period: "22:00-07:00", shift: "21:00-07:00" }
+        when: the shift's night hours are counted
+        then: { night_hours: 9 }
+      - given: { service_night_period: null, shift: "21:00-07:00" }
+        when: the shift's night hours are counted
+        then: { night_hours: 9, night_period_used: "21:00-06:00" }
+      - given: { requested_service_night_period: "20:00-05:00" }
+        when: the service's night period is set
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (décret art. 7 2° allows any 9 h window within 21:00-07:00; chose a per-service setting limited to two values)" }
+    status: approved
+    approved_by: [xgourmandin]

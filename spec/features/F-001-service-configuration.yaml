@@ -1,0 +1,63 @@
+feature:
+  id: F-001
+  intent: Let a user with the admin role create, edit and delete the hospital's services and their details, including the service-level settings the work-time rules depend on, and let cadres de santé view the services they are responsible for.
+  contexts:
+    - fph_agent
+    - travail_continu_jour
+    - travail_continu_nuit
+    - derogation_continuite_service
+    - travail_discontinu
+    - domicile_discontinu_derogation
+    - repos_quotidien_11h
+    - annualisation
+    - regime_equivalence
+    - servitude_internat
+    - astreinte_prelevement_greffe
+  decision_points:
+    - night_period_scope
+    - night_period_allowed_values
+    - night_period_default
+    - hospital_configuration_role
+    - admin_scope
+    - service_details_edit_roles
+    - cadre_de_sante_service_details_access
+    - cadre_de_sante_service_cardinality
+    - service_visibility
+    - service_cadre_assignment_role
+    - service_fields
+    - team_scope
+    - derogation_scope
+    - derogation_requires
+    - collective_agreement_settings_scope
+    - collective_agreement_settings_require
+    - service_unique_fields
+    - service_uniqueness_scope
+    - service_deletion_requires
+    - agents_on_service_deletion
+    - night_period_change_applies_to
+    - establishments_managed
+    - rosters_on_service_deletion
+    - service_mandatory_fields
+    - service_optional_field_when_empty
+    - work_pattern_scope
+    - establishment_facts_scope
+    - establishment_facts_edit_role
+  rules:
+    - R-EFFECTIVE-007
+    - R-ACCESS-001
+    - R-ACCESS-003
+    - R-ACCESS-004
+    - R-ACCESS-005
+    - R-ACCESS-006
+    - R-SERVICE-001
+    - R-SERVICE-002
+    - R-SERVICE-003
+    - R-SERVICE-004
+    - R-SERVICE-005
+    - R-SERVICE-006
+    - R-SERVICE-007
+    - R-SERVICE-008
+    - R-SERVICE-009
+    - R-SERVICE-010
+    - R-SERVICE-011
+  open_questions: []

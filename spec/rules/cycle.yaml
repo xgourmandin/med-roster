@@ -1,0 +1,54 @@
+domain: cycle
+rules:
+  - id: R-CYCLE-001
+    statement: Work is organised in cycles defined per service or function, lasting at least one week and at most 12 weeks, repeating identically; weekly hours within a cycle may vary.
+    kind: contextual
+    applies_in: [fph_agent]
+    decision:
+      cycle_min_weeks: 1
+      cycle_max_weeks: 12
+    examples:
+      - given: { cycle_weeks: 12 }
+        when: the cycle is defined
+        then: { allowed: true }
+      - given: { cycle_weeks: 13 }
+        when: the cycle is defined
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 9 al. 1-2" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-CYCLE-002
+    statement: Overtime and compensatory rest are counted over the whole cycle, and compensatory rest must be taken within the cycle.
+    kind: invariant
+    decision:
+      overtime_counting_period: cycle
+      compensatory_rest_taken_within: cycle
+    examples:
+      - given: { cycle_weeks: 4, hours_over_cycle_bounds: 6 }
+        when: the cycle's overtime is computed
+        then: { overtime_hours: 6, recovery_scheduled_within_cycle: true }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 9 al. 4" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-CYCLE-003
+    statement: When working time is annualised instead of organised in cycles, average weekly working time over the period must be between 32 and 40 hours.
+    kind: contextual
+    applies_in: [annualisation]
+    decision:
+      annualised_min_average_weekly_hours: 32
+      annualised_max_average_weekly_hours: 40
+    examples:
+      - given: { annualised: true, average_weekly_hours: 40 }
+        when: the annual plan is checked
+        then: { allowed: true }
+      - given: { annualised: true, average_weekly_hours: 31 }
+        when: the annual plan is checked
+        then: { allowed: false }
+      - given: { annualised: true, average_weekly_hours: 41 }
+        when: the annual plan is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 9-1" }
+    status: approved
+    approved_by: [xgourmandin]

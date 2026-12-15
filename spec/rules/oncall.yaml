@@ -1,0 +1,129 @@
+domain: oncall
+rules:
+  - id: R-ONCALL-001
+    statement: Each on-call intervention, travel time included, counts as effective work.
+    kind: invariant
+    decision:
+      oncall_intervention_counts_as_effective_incl_travel: true
+    examples:
+      - given: { travel_minutes: 20, intervention_minutes: 60 }
+        when: the intervention is counted
+        then: { counted_hours: 1.3333 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 20 al. 1" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ONCALL-002
+    statement: On-call duty is filled with volunteers first, and cannot be given to agents on part-time therapeutic service or on part-time work under article L. 612-3 of the code général de la fonction publique.
+    kind: invariant
+    decision:
+      oncall_priority: volunteers
+      oncall_excluded_agents: [mi_temps_therapeutique, temps_partiel_L612_3]
+    examples:
+      - given: { agent_status: mi_temps_therapeutique }
+        when: the agent is assigned on-call duty
+        then: { allowed: false }
+      - given: { agent_status: temps_partiel_L612_3 }
+        when: the agent is assigned on-call duty
+        then: { allowed: false }
+      - given: { agent_status: full_time, volunteer: true }
+        when: the agent is assigned on-call duty
+        then: { allowed: true }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 21" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ONCALL-003
+    statement: An agent can be on call at most one Saturday, one Sunday and one public holiday per month.
+    kind: invariant
+    decision:
+      max_oncall_per_month: { saturday: 1, sunday: 1, public_holiday: 1 }
+    examples:
+      - given: { oncall_saturdays_this_month: 1 }
+        when: a second Saturday on call is assigned in the month
+        then: { allowed: false }
+      - given: { oncall_saturdays_this_month: 1, oncall_sundays_this_month: 0 }
+        when: a Sunday on call is assigned in the month
+        then: { allowed: true }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 23 al. 1" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ONCALL-004
+    statement: On-call duty cannot exceed 72 hours per 15 days.
+    kind: contextual
+    applies_in: [fph_agent]
+    precedence: 0
+    decision:
+      max_oncall_hours_per_15_days: 72
+    examples:
+      - given: { oncall_hours_in_15_days: 72 }
+        when: the on-call plan is checked
+        then: { allowed: true }
+      - given: { oncall_hours_in_15_days: 80 }
+        when: the on-call plan is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 23 al. 2" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ONCALL-005
+    statement: For services organising organ harvesting and transplantation, on-call duty cannot exceed 120 hours per 15 days.
+    kind: contextual
+    applies_in: [astreinte_prelevement_greffe]
+    precedence: 1
+    decision:
+      max_oncall_hours_per_15_days: 120
+    examples:
+      - given: { oncall_service: prelevement_transplantation, oncall_hours_in_15_days: 120 }
+        when: the on-call plan is checked
+        then: { allowed: true }
+      - given: { oncall_service: prelevement_transplantation, oncall_hours_in_15_days: 121 }
+        when: the on-call plan is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 23 al. 2" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ONCALL-008
+    statement: The on-call limit per 15 days (72 h, or 120 h for organ transplant services) is checked on fixed half-months, from the 1st to the 15th and from the 16th to the end of the month.
+    kind: invariant
+    decision:
+      oncall_limit_window: fixed_half_month
+    examples:
+      - given: { oncall_hours_1st_to_15th: 72, oncall_hours_16th_to_end: 72 }
+        when: the month's on-call plan is checked
+        then: { allowed: true }
+      - given: { oncall_hours_1st_to_15th: 40, oncall_hours_16th_to_end: 80 }
+        when: the month's on-call plan is checked
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (décret art. 23 does not say fixed or rolling; chose fixed half-months)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ONCALL-006
+    statement: An agent on call must be reachable throughout, by means paid for by the establishment, and able to intervene within the time they usually need to reach the intervention site.
+    kind: invariant
+    decision:
+      oncall_reachable_throughout: true
+      oncall_max_response_time: usual_travel_time_to_site
+    examples:
+      - given: { usual_travel_minutes: 25 }
+        when: the agent's on-call response time is set
+        then: { max_response_minutes: 25 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 24" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ONCALL-007
+    statement: Time spent on call is either compensated with time off or paid.
+    kind: invariant
+    decision:
+      oncall_compensation: [time_off, payment]
+    examples:
+      - given: { oncall_hours: 12 }
+        when: the on-call period is settled
+        then: { compensation_type_in: [time_off, payment] }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 25 al. 1" }
+    status: approved
+    approved_by: [xgourmandin]

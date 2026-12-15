@@ -1,0 +1,109 @@
+domain: access
+rules:
+  - id: R-ACCESS-001
+    statement: A user with the admin role can configure the whole hospital, including creating and editing every service and its details.
+    kind: invariant
+    decision:
+      hospital_configuration_role: admin
+      admin_scope: whole_hospital
+    examples:
+      - given: { user_role: admin }
+        when: the user edits the details of any service
+        then: { allowed: true }
+      - given: { user_role: cadre_de_sante }
+        when: the user creates a new service
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: admins can configure the hospital in its entirety)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ACCESS-002
+    statement: The service manager (cadre de santé) of a service can manage the agents of that service, and only of that service.
+    kind: invariant
+    decision:
+      service_agents_manager_role: cadre_de_sante
+      cadre_de_sante_scope: own_service_agents
+    examples:
+      - given: { user_role: cadre_de_sante, user_service: cardiologie, agent_service: cardiologie }
+        when: the user edits the agent
+        then: { allowed: true }
+      - given: { user_role: cadre_de_sante, user_service: cardiologie, agent_service: pediatrie }
+        when: the user edits the agent
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: a cadre de santé can manage agents in his/her service)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ACCESS-003
+    statement: Only the admin role (hospital management) can change a service's details; a cadre de santé can view the details of the services they are responsible for but cannot change them.
+    kind: invariant
+    decision:
+      service_details_edit_roles: [admin]
+      cadre_de_sante_service_details_access: view_own_services
+    examples:
+      - given: { user_role: cadre_de_sante, user_services: [cardiologie], service: cardiologie }
+        when: the user opens the service's details
+        then: { allowed: true }
+      - given: { user_role: cadre_de_sante, user_services: [cardiologie], service: cardiologie }
+        when: the user changes the service's night period
+        then: { allowed: false }
+      - given: { user_role: admin, service: cardiologie }
+        when: the user changes the service's night period
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: cadres only view service details, only hospital management configures them)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ACCESS-004
+    statement: A cadre de santé can be responsible for several services, and a service can have several cadres de santé.
+    kind: invariant
+    decision:
+      cadre_de_sante_service_cardinality: many_to_many
+    examples:
+      - given: { cadre: "Dupont", services: [cardiologie, pneumologie] }
+        when: the responsibilities are saved
+        then: { allowed: true }
+      - given: { service: cardiologie, cadres: ["Dupont", "Martin"] }
+        when: the responsibilities are saved
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: yes and yes, for flexibility)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ACCESS-005
+    statement: Only admins see every service; a cadre de santé sees only the services they are responsible for; no other user can see the service list or a service's details.
+    kind: invariant
+    decision:
+      service_visibility: { admin: all_services, cadre_de_sante: own_services, other_roles: none }
+    examples:
+      - given: { user_role: admin, services: [cardiologie, pediatrie] }
+        when: the user lists services
+        then: { visible_services: [cardiologie, pediatrie] }
+      - given: { user_role: cadre_de_sante, user_services: [cardiologie], services: [cardiologie, pediatrie] }
+        when: the user lists services
+        then: { visible_services: [cardiologie] }
+      - given: { user_role: cadre_de_sante, user_services: [cardiologie] }
+        when: the user opens the details of pediatrie
+        then: { allowed: false }
+      - given: { user_role: agent }
+        when: the user lists services
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: no to other roles viewing services, no to cadres seeing other services)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ACCESS-006
+    statement: Assigning and removing the cadres de santé responsible for a service is part of the service configuration, done by an admin.
+    kind: invariant
+    decision:
+      service_cadre_assignment_role: admin
+    examples:
+      - given: { user_role: admin, service: cardiologie, cadre: "Dupont" }
+        when: the user assigns the cadre to the service
+        then: { allowed: true }
+      - given: { user_role: cadre_de_sante, service: cardiologie, cadre: "Martin" }
+        when: the user assigns the cadre to the service
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: yes, admins assign cadres when configuring a service)" }
+    status: approved
+    approved_by: [xgourmandin]

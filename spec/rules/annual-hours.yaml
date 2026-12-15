@@ -1,0 +1,235 @@
+domain: annual-hours
+rules:
+  - id: R-ANNUAL-001
+    statement: The weekly working time is 35 hours, counted on an annual basis of at most 1 607 hours of effective work, overtime excluded.
+    kind: contextual
+    applies_in: [fph_agent]
+    precedence: 0
+    decision:
+      annual_effective_hours_max: 1607
+      weekly_reference_hours: 35
+    examples:
+      - given: { context: fph_agent }
+        when: the annual working-time target of an agent with no specific constraint is computed
+        then: { annual_effective_hours_max: 1607, weekly_reference_hours: 35 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 1" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-002
+    statement: An agent in repos variable (at least 10 Sundays or public holidays worked in the calendar year) has an annual effective working time of 1 582 hours, before the extra fractionnement leave days.
+    kind: contextual
+    applies_in: [repos_variable]
+    precedence: 1
+    decision:
+      annual_effective_hours_max: 1582
+    examples:
+      - given: { sundays_or_holidays_worked_in_calendar_year: 10 }
+        when: the annual working-time target is computed
+        then: { annual_effective_hours_max: 1582 }
+      - given: { sundays_or_holidays_worked_in_calendar_year: 9 }
+        when: the annual working-time target is computed
+        then: { annual_effective_hours_max: 1607 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 2 and art. 3 1°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-003
+    statement: An agent in repos variable who works at least 20 Sundays or public holidays in the calendar year gets 2 extra compensatory rest days.
+    kind: contextual
+    applies_in: [repos_variable]
+    decision:
+      extra_compensatory_rest_days: 2
+    examples:
+      - given: { sundays_or_holidays_worked_in_calendar_year: 20 }
+        when: the year's compensatory rest days are computed
+        then: { extra_compensatory_rest_days: 2 }
+      - given: { sundays_or_holidays_worked_in_calendar_year: 19 }
+        when: the year's compensatory rest days are computed
+        then: { extra_compensatory_rest_days: 0 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 3 1°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-004
+    statement: An agent working exclusively at night (at least 90 % of annual working time as night work) has an annual effective working time of 1 476 hours, before the extra fractionnement leave days, counted hour for hour.
+    kind: contextual
+    applies_in: [nuit_exclusive]
+    precedence: 2
+    decision:
+      annual_effective_hours_max: 1476
+      night_hours_counting: hour_for_hour
+    examples:
+      - given: { night_work_share_of_annual_time: 0.90 }
+        when: the annual working-time target is computed
+        then: { annual_effective_hours_max: 1476 }
+      - given: { night_work_share_of_annual_time: 0.89 }
+        when: the agent's category is determined
+        then: { nuit_exclusive: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 2, art. 3 2° and art. 7 2°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-005
+    statement: An agent working exclusively at night cannot also claim the annual-time reductions of repos variable or servitude d'internat.
+    kind: invariant
+    decision:
+      night_reduction_excludes_other_reductions: true
+    examples:
+      - given: { night_work_share_of_annual_time: 0.95, sundays_or_holidays_worked_in_calendar_year: 25 }
+        when: the annual working-time target is computed
+        then: { annual_effective_hours_max: 1476, extra_compensatory_rest_days: 0 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 4 al. 1" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-006
+    statement: For an agent who alternates day and night hours, the annual effective working time is reduced linearly between 1 607 h and 1 476 h by the share of hours worked at night, that is 1 607 − night_share × 131.
+    kind: contextual
+    applies_in: [alternance_jour_nuit]
+    precedence: 1
+    decision:
+      annual_hours_reduction_method: linear_1607_to_1476_by_night_hours_share
+    examples:
+      - given: { works_day_and_night: true, night_work_share_of_annual_time: 0.5 }
+        when: the annual working-time target is computed
+        then: { annual_effective_hours_max: 1541.5 }
+      - given: { works_day_and_night: true, night_work_share_of_annual_time: 0.2 }
+        when: the annual working-time target is computed
+        then: { annual_effective_hours_max: 1580.8 }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (décret art. 4 al. 2 gives no scale; chose linear by night-hours share)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-007
+    statement: An agent in servitude d'internat gets 5 consecutive working days of extra compensatory rest per quarter, except the quarter that contains the summer period.
+    kind: contextual
+    applies_in: [servitude_internat]
+    decision:
+      quarterly_compensatory_rest_working_days: 5
+    examples:
+      - given: { quarter: non_summer, absence_weeks_in_quarter: 0 }
+        when: the quarter's compensatory rest is computed
+        then: { quarterly_compensatory_rest_working_days: 5, consecutive: true }
+      - given: { quarter: summer }
+        when: the quarter's compensatory rest is computed
+        then: { quarterly_compensatory_rest_working_days: 0 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 3 3°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-013
+    statement: For servitude d'internat compensatory rest, the quarter that contains the summer period is the third calendar quarter (July to September).
+    kind: contextual
+    applies_in: [servitude_internat]
+    decision:
+      internat_summer_quarter: Q3
+    examples:
+      - given: { quarter: "2026-Q3", absence_weeks_in_quarter: 0 }
+        when: the quarter's compensatory rest is computed
+        then: { quarterly_compensatory_rest_working_days: 0 }
+      - given: { quarter: "2026-Q2", absence_weeks_in_quarter: 0 }
+        when: the quarter's compensatory rest is computed
+        then: { quarterly_compensatory_rest_working_days: 5 }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (décret art. 3 3° does not name the summer quarter; chose Q3)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-014
+    statement: For the repos variable thresholds (10 and 20 Sundays or public holidays worked in the calendar year), a worked day that is both a Sunday and a public holiday counts once.
+    kind: invariant
+    decision:
+      sunday_holiday_overlap_counts: 1
+    examples:
+      - given: { sundays_worked: 8, holidays_worked_not_sunday: 1, sunday_holidays_worked: 1 }
+        when: the Sundays-or-holidays count for the year is computed
+        then: { sundays_or_holidays_worked_in_calendar_year: 10 }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (décret art. 2-3 silent on overlap; chose to count the day once)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-008
+    statement: A public holiday that falls on one of the servitude d'internat quarterly rest days gives no extra rest day.
+    kind: contextual
+    applies_in: [servitude_internat]
+    decision:
+      holiday_on_internat_rest_day_compensated: false
+    examples:
+      - given: { public_holiday_on_quarterly_rest_day: true }
+        when: holiday compensation is computed
+        then: { extra_rest_day_for_holiday: 0 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 3 3°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-009
+    statement: The servitude d'internat quarterly rest days are not granted when the agent is on leave or on authorised or justified absence for more than 3 weeks in the calendar quarter, in-service training periods excepted.
+    kind: contextual
+    applies_in: [servitude_internat]
+    decision:
+      internat_rest_absence_threshold_weeks: 3
+    examples:
+      - given: { quarter: non_summer, absence_weeks_in_quarter: 4, absence_reason: leave }
+        when: the quarter's compensatory rest is computed
+        then: { quarterly_compensatory_rest_working_days: 0 }
+      - given: { quarter: non_summer, absence_weeks_in_quarter: 4, absence_reason: in_service_training }
+        when: the quarter's compensatory rest is computed
+        then: { quarterly_compensatory_rest_working_days: 5 }
+      - given: { quarter: non_summer, absence_weeks_in_quarter: 3, absence_reason: leave }
+        when: the quarter's compensatory rest is computed
+        then: { quarterly_compensatory_rest_working_days: 5 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 3 3°" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-010
+    statement: Management staff and autonomous agents whose working time is counted in days work 208 days a year, after deducting 20 RTT days and before the extra fractionnement leave days.
+    kind: contextual
+    applies_in: [decompte_en_jours]
+    decision:
+      annual_worked_days: 208
+      rtt_days_deducted: 20
+    examples:
+      - given: { time_counted_in_days: true, fractionnement_days: 0 }
+        when: the annual working-time target is computed
+        then: { annual_worked_days: 208 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 12" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-011
+    statement: Counting in days can be extended to other agents whose time cannot be predetermined and who have real autonomy, only at the agent's express request and after a favourable opinion of the head of establishment.
+    kind: invariant
+    decision:
+      day_counting_extension_requires: [agent_express_request, head_of_establishment_favourable_opinion]
+    examples:
+      - given: { agent_requested: true, head_opinion: favourable }
+        when: an agent outside the listed corps is switched to counting in days
+        then: { allowed: true }
+      - given: { agent_requested: false, head_opinion: favourable }
+        when: an agent outside the listed corps is switched to counting in days
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 12 al. 3" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ANNUAL-012
+    statement: Each fractionnement leave day (1, 2 or 3) reduces an hourly-counted agent's annual effective working time by one fifth of the agent's average weekly service obligation over the cycle, and reduces a day-counted agent's worked days by one day.
+    kind: contextual
+    applies_in: [fph_agent]
+    decision:
+      fractionnement_day_hours_value: one_fifth_of_average_weekly_obligation
+      fractionnement_day_days_value: 1
+    examples:
+      - given: { annual_effective_hours_max: 1607, average_weekly_obligation_hours: 35, fractionnement_days: 1 }
+        when: the annual working-time target is computed
+        then: { annual_effective_hours_max: 1600 }
+      - given: { annual_effective_hours_max: 1476, average_weekly_obligation_hours: 37.5, fractionnement_days: 2 }
+        when: the annual working-time target is computed
+        then: { annual_effective_hours_max: 1461 }
+      - given: { time_counted_in_days: true, fractionnement_days: 3 }
+        when: the annual working-time target is computed
+        then: { annual_worked_days: 205 }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (texts silent on the hour value of a fractionnement day; chose the art. 14 one-fifth measure, flagged as uncertain)" }
+    status: approved
+    approved_by: [xgourmandin]

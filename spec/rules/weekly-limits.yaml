@@ -1,0 +1,52 @@
+domain: weekly-limits
+rules:
+  - id: R-WEEKLY-001
+    statement: Weekly effective working time, overtime included, cannot exceed 48 hours over any rolling 7-day period.
+    kind: invariant
+    decision:
+      max_hours_rolling_7_days_incl_overtime: 48
+    examples:
+      - given: { hours_in_7_days_incl_overtime: 48 }
+        when: the 7-day window is checked
+        then: { allowed: true }
+      - given: { hours_in_7_days_incl_overtime: 49 }
+        when: the 7-day window is checked
+        then: { allowed: false }
+      - given: { hours_wed_to_tue: 50, hours_mon_to_sun: 44 }
+        when: every rolling 7-day window is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 6 al. 2; docs/inputs/particuliers_vosdroits_F573.pdf (« 7 jours glissants, de date à date »)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-WEEKLY-002
+    statement: An agent cannot work more than 44 hours in a week, overtime excluded.
+    kind: invariant
+    decision:
+      max_weekly_hours_excl_overtime: 44
+    examples:
+      - given: { scheduled_hours_in_week: 44 }
+        when: the week is checked
+        then: { allowed: true }
+      - given: { scheduled_hours_in_week: 45 }
+        when: the week is checked
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 9 al. 3 and art. 11 al. 2" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-WEEKLY-003
+    statement: An agent cannot work more than 39 hours per week on average over the cycle, overtime excluded.
+    kind: invariant
+    decision:
+      max_average_weekly_hours_over_cycle: 39
+    examples:
+      - given: { cycle_weeks: 2, scheduled_hours_per_week: [42, 36] }
+        when: the cycle is checked
+        then: { allowed: true, average_weekly_hours: 39 }
+      - given: { cycle_weeks: 2, scheduled_hours_per_week: [44, 36] }
+        when: the cycle is checked
+        then: { allowed: false, average_weekly_hours: 40 }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 11 al. 2" }
+    status: approved
+    approved_by: [xgourmandin]

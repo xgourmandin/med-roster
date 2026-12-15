@@ -1,0 +1,38 @@
+domain: roster
+rules:
+  - id: R-ROSTER-001
+    statement: A monthly service roster (tableau de service) sets each agent's hours and must be made known to each agent at least 15 days before it applies, and be viewable at any time.
+    kind: invariant
+    decision:
+      roster_period: month
+      roster_min_notice_days: 15
+    examples:
+      - given: { roster_month: "2026-03", published_on: "2026-02-14" }
+        when: the roster is published
+        then: { allowed: true }
+      - given: { roster_month: "2026-03", published_on: "2026-02-20" }
+        when: the roster is published
+        then: { allowed: false }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 13 al. 1-2" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-ROSTER-002
+    statement: Any change to the distribution of working hours must be put on the roster 48 hours before it takes effect, with immediate notice to the agents concerned, unless an imperative operating constraint of the service prevents it.
+    kind: invariant
+    decision:
+      roster_change_min_notice_hours: 48
+      roster_change_notice_exception: imperative_service_constraint
+    examples:
+      - given: { change_effective: "2026-03-10T07:00", change_recorded: "2026-03-08T07:00", imperative_constraint: false }
+        when: the roster change is recorded
+        then: { allowed: true, notify_agents_immediately: true }
+      - given: { change_effective: "2026-03-10T07:00", change_recorded: "2026-03-09T07:00", imperative_constraint: false }
+        when: the roster change is recorded
+        then: { allowed: false }
+      - given: { change_effective: "2026-03-10T07:00", change_recorded: "2026-03-09T07:00", imperative_constraint: true }
+        when: the roster change is recorded
+        then: { allowed: true, notify_agents_immediately: true }
+    source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 13 al. 3" }
+    status: approved
+    approved_by: [xgourmandin]
