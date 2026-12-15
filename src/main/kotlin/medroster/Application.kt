@@ -27,7 +27,7 @@ import medroster.api.hospitalRoutes
 import medroster.hospital.HospitalAdmin
 import medroster.hospital.HospitalStore
 import medroster.hospital.InMemoryHospitalStore
-import medroster.hospital.JdbcHospitalStore
+import medroster.hospital.JooqHospitalStore
 import org.slf4j.LoggerFactory
 
 @Serializable
@@ -53,7 +53,7 @@ private fun store(): HospitalStore {
         System.getenv("DATABASE_USER")?.let { username = it }
         System.getenv("DATABASE_PASSWORD")?.let { password = it }
     }
-    return JdbcHospitalStore(HikariDataSource(config))
+    return JooqHospitalStore(HikariDataSource(config))
 }
 
 fun Application.module(hospital: HospitalAdmin? = null, authenticator: Authenticator? = null) {
