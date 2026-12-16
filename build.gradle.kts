@@ -61,7 +61,7 @@ jooq {
             database {
                 name = "org.jooq.meta.postgres.PostgresDatabase"
                 inputSchema = "public"
-                includes = "app_users|hospital_configuration|services|service_cadres|agents|rosters"
+                includes = "app_users|hospital_configuration|services|service_cadres|agents|rosters|roster_agents"
             }
             generate {
                 isRoutines = false

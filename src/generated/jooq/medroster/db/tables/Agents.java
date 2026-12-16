@@ -11,6 +11,9 @@ import java.util.UUID;
 
 import medroster.db.Keys;
 import medroster.db.Public;
+import medroster.db.tables.AppUsers.AppUsersPath;
+import medroster.db.tables.RosterAgents.RosterAgentsPath;
+import medroster.db.tables.Rosters.RostersPath;
 import medroster.db.tables.Services.ServicesPath;
 import medroster.db.tables.records.AgentsRecord;
 
@@ -63,12 +66,7 @@ public class Agents extends TableImpl<AgentsRecord> {
     /**
      * The column <code>public.agents.id</code>.
      */
-    public final TableField<AgentsRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
-
-    /**
-     * The column <code>public.agents.name</code>.
-     */
-    public final TableField<AgentsRecord, String> NAME = createField(DSL.name("name"), SQLDataType.CLOB.nullable(false), this, "");
+    public final TableField<AgentsRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false), this, "");
 
     /**
      * The column <code>public.agents.team</code>.
@@ -84,6 +82,41 @@ public class Agents extends TableImpl<AgentsRecord> {
      * The column <code>public.agents.service_id</code>.
      */
     public final TableField<AgentsRecord, UUID> SERVICE_ID = createField(DSL.name("service_id"), SQLDataType.UUID, this, "");
+
+    /**
+     * The column <code>public.agents.first_name</code>.
+     */
+    public final TableField<AgentsRecord, String> FIRST_NAME = createField(DSL.name("first_name"), SQLDataType.CLOB.nullable(false), this, "");
+
+    /**
+     * The column <code>public.agents.last_name</code>.
+     */
+    public final TableField<AgentsRecord, String> LAST_NAME = createField(DSL.name("last_name"), SQLDataType.CLOB.nullable(false), this, "");
+
+    /**
+     * The column <code>public.agents.email</code>.
+     */
+    public final TableField<AgentsRecord, String> EMAIL = createField(DSL.name("email"), SQLDataType.CLOB.nullable(false), this, "");
+
+    /**
+     * The column <code>public.agents.corps</code>.
+     */
+    public final TableField<AgentsRecord, String> CORPS = createField(DSL.name("corps"), SQLDataType.CLOB.nullable(false), this, "");
+
+    /**
+     * The column <code>public.agents.full_time</code>.
+     */
+    public final TableField<AgentsRecord, Boolean> FULL_TIME = createField(DSL.name("full_time"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
+
+    /**
+     * The column <code>public.agents.agent_status</code>.
+     */
+    public final TableField<AgentsRecord, String> AGENT_STATUS = createField(DSL.name("agent_status"), SQLDataType.CLOB, this, "");
+
+    /**
+     * The column <code>public.agents.time_counted_in_days</code>.
+     */
+    public final TableField<AgentsRecord, Boolean> TIME_COUNTED_IN_DAYS = createField(DSL.name("time_counted_in_days"), SQLDataType.BOOLEAN, this, "");
 
     private Agents(Name alias, Table<AgentsRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -159,7 +192,7 @@ public class Agents extends TableImpl<AgentsRecord> {
 
     @Override
     public List<ForeignKey<AgentsRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.AGENTS__AGENTS_SERVICE_ID_FKEY);
+        return Arrays.asList(Keys.AGENTS__AGENTS_SERVICE_ID_FKEY, Keys.AGENTS__AGENTS_USER_FKEY);
     }
 
     private transient ServicesPath _services;
@@ -174,9 +207,47 @@ public class Agents extends TableImpl<AgentsRecord> {
         return _services;
     }
 
+    private transient AppUsersPath _appUsers;
+
+    /**
+     * Get the implicit join path to the <code>public.app_users</code> table.
+     */
+    public AppUsersPath appUsers() {
+        if (_appUsers == null)
+            _appUsers = new AppUsersPath(this, Keys.AGENTS__AGENTS_USER_FKEY, null);
+
+        return _appUsers;
+    }
+
+    private transient RosterAgentsPath _rosterAgents;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.roster_agents</code> table
+     */
+    public RosterAgentsPath rosterAgents() {
+        if (_rosterAgents == null)
+            _rosterAgents = new RosterAgentsPath(this, null, Keys.ROSTER_AGENTS__ROSTER_AGENTS_AGENT_ID_FKEY.getInverseKey());
+
+        return _rosterAgents;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.rosters</code> table
+     */
+    public RostersPath rosters() {
+        return rosterAgents().rosters();
+    }
+
     @Override
     public List<Check<AgentsRecord>> getChecks() {
         return Arrays.asList(
+            Internal.createCheck(this, DSL.name("agents_agent_status_check"), "((agent_status = ANY (ARRAY['mi_temps_therapeutique'::text, 'temps_partiel_L612_3'::text])))", true),
+            Internal.createCheck(this, DSL.name("agents_corps_check"), "((corps = ANY (ARRAY['infirmiers'::text, 'aides_soignants'::text])))", true),
+            Internal.createCheck(this, DSL.name("agents_email_check"), "((btrim(email) <> ''::text))", true),
+            Internal.createCheck(this, DSL.name("agents_first_name_check"), "((btrim(first_name) <> ''::text))", true),
+            Internal.createCheck(this, DSL.name("agents_last_name_check"), "((btrim(last_name) <> ''::text))", true),
             Internal.createCheck(this, DSL.name("agents_team_check"), "((team = ANY (ARRAY['jour'::text, 'nuit'::text, 'jour_et_nuit'::text])))", true),
             Internal.createCheck(this, DSL.name("agents_work_pattern_check"), "((work_pattern = ANY (ARRAY['continu'::text, 'discontinu'::text])))", true)
         );

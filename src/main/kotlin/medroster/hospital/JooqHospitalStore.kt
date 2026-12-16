@@ -3,6 +3,7 @@ package medroster.hospital
 import medroster.db.Tables.AGENTS
 import medroster.db.Tables.APP_USERS
 import medroster.db.Tables.HOSPITAL_CONFIGURATION
+import medroster.db.Tables.ROSTER_AGENTS
 import medroster.db.Tables.ROSTERS
 import medroster.db.Tables.SERVICES
 import medroster.db.Tables.SERVICE_CADRES
@@ -46,8 +47,17 @@ class JooqHospitalStore(dataSource: DataSource) : HospitalStore {
     override fun user(id: String): User? {
         val uuid = uuid(id) ?: return null
         return db.selectFrom(APP_USERS).where(APP_USERS.ID.eq(uuid)).fetchOne()?.let {
-            User(it.id.toString(), Role.fromCode(it.role) ?: error("unknown role ${it.role}"))
+            User(it.id.toString(), Role.fromCode(it.role) ?: error("unknown role ${it.role}"), it.email)
         }
+    }
+
+    // @rule R-AGENT-006
+    override fun insertUser(user: User) {
+        db.newRecord(APP_USERS).apply {
+            id = UUID.fromString(user.id)
+            role = user.role.code
+            email = user.email
+        }.insert()
     }
 
     override fun hospitalConfiguration(): HospitalConfiguration =
@@ -157,50 +167,81 @@ class JooqHospitalStore(dataSource: DataSource) : HospitalStore {
         db.deleteFrom(SERVICES).where(SERVICES.ID.eq(UUID.fromString(id))).execute()
     }
 
+    // @rule R-AGENT-001
     private fun AgentsRecord.toAgent() = Agent(
         id = id.toString(),
-        name = name,
+        firstName = firstName,
+        lastName = lastName,
+        email = email,
+        serviceId = serviceId?.toString(),
         team = team?.let { Team.fromCode(it) },
         workPattern = workPattern?.let { WorkPattern.fromCode(it) },
-        serviceId = serviceId?.toString(),
+        corps = corps,
+        fullTime = fullTime,
+        status = agentStatus?.let { AgentStatus.fromCode(it) },
+        timeCountedInDays = timeCountedInDays,
     )
 
+    private val agentOrder get() = listOf(AGENTS.LAST_NAME, AGENTS.FIRST_NAME, AGENTS.EMAIL)
+
     override fun agents(): List<Agent> =
-        db.selectFrom(AGENTS).orderBy(AGENTS.NAME).fetch().map { it.toAgent() }
+        db.selectFrom(AGENTS).orderBy(agentOrder).fetch().map { it.toAgent() }
+
+    override fun agent(id: String): Agent? {
+        val uuid = uuid(id) ?: return null
+        return db.selectFrom(AGENTS).where(AGENTS.ID.eq(uuid)).fetchOne()?.toAgent()
+    }
 
     override fun agentsOfService(serviceId: String): List<Agent> =
-        db.selectFrom(AGENTS).where(AGENTS.SERVICE_ID.eq(UUID.fromString(serviceId))).orderBy(AGENTS.NAME).fetch().map { it.toAgent() }
+        db.selectFrom(AGENTS).where(AGENTS.SERVICE_ID.eq(UUID.fromString(serviceId))).orderBy(agentOrder).fetch().map { it.toAgent() }
 
+    // @rule R-AGENT-001
     // @rule R-SERVICE-006 agents are kept (upserted), only their service changes
     override fun saveAgent(agent: Agent) {
         val record = db.newRecord(AGENTS).apply {
             id = UUID.fromString(agent.id)
-            name = agent.name
+            firstName = agent.firstName
+            lastName = agent.lastName
+            email = agent.email
+            serviceId = agent.serviceId?.let(UUID::fromString)
             team = agent.team?.code
             workPattern = agent.workPattern?.code
-            serviceId = agent.serviceId?.let(UUID::fromString)
+            corps = agent.corps
+            fullTime = agent.fullTime
+            agentStatus = agent.status?.code
+            timeCountedInDays = agent.timeCountedInDays
         }
         db.insertInto(AGENTS).set(record).onConflict(AGENTS.ID).doUpdate().set(record).execute()
     }
 
-    private fun RostersRecord.toRoster() = Roster(
+    private fun RostersRecord.toRoster(agentIds: Set<String>) = Roster(
         id = id.toString(),
         serviceId = serviceId.toString(),
         period = YearMonth.from(period),
         nightPeriod = NightPeriod.parse(nightPeriod) ?: error("bad night period $nightPeriod"),
+        agentIds = agentIds,
     )
 
-    override fun rostersOfService(serviceId: String): List<Roster> =
-        db.selectFrom(ROSTERS).where(ROSTERS.SERVICE_ID.eq(UUID.fromString(serviceId))).orderBy(ROSTERS.PERIOD).fetch().map { it.toRoster() }
+    override fun rostersOfService(serviceId: String): List<Roster> {
+        val rows = db.selectFrom(ROSTERS).where(ROSTERS.SERVICE_ID.eq(UUID.fromString(serviceId))).orderBy(ROSTERS.PERIOD).fetch()
+        val agents = db.selectFrom(ROSTER_AGENTS).where(ROSTER_AGENTS.ROSTER_ID.`in`(rows.map { it.id })).fetch()
+            .groupBy({ it.rosterId }, { it.agentId.toString() })
+        return rows.map { it.toRoster(agents[it.id].orEmpty().toSet()) }
+    }
 
     // @rule R-SERVICE-007 a roster keeps the night period it was computed with
-    override fun insertRoster(roster: Roster) {
+    // @rule R-AGENT-008 and the agents it was computed with
+    override fun insertRoster(roster: Roster) = transaction {
+        val rosterId = UUID.fromString(roster.id)
         db.newRecord(ROSTERS).apply {
-            id = UUID.fromString(roster.id)
+            id = rosterId
             serviceId = UUID.fromString(roster.serviceId)
             period = roster.period.atDay(1)
             nightPeriod = roster.nightPeriod.label
         }.insert()
+        if (roster.agentIds.isNotEmpty()) {
+            db.batchInsert(roster.agentIds.map { a -> db.newRecord(ROSTER_AGENTS).apply { this.rosterId = rosterId; agentId = UUID.fromString(a) } }).execute()
+        }
     }
 
     override fun deleteRosters(ids: Collection<String>) {

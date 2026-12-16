@@ -10,6 +10,7 @@ interface HospitalStore {
     fun newId(): String = UUID.randomUUID().toString()
 
     fun user(id: String): User?
+    fun insertUser(user: User)
 
     fun hospitalConfiguration(): HospitalConfiguration
     fun saveHospitalConfiguration(configuration: HospitalConfiguration)
@@ -21,6 +22,7 @@ interface HospitalStore {
     fun deleteService(id: String)
 
     fun agents(): List<Agent>
+    fun agent(id: String): Agent?
     fun agentsOfService(serviceId: String): List<Agent>
     fun saveAgent(agent: Agent)
 
@@ -45,6 +47,7 @@ class InMemoryHospitalStore : HospitalStore {
     override fun <T> transaction(block: () -> T): T = block()
 
     override fun user(id: String): User? = users[id]
+    override fun insertUser(user: User) = addUser(user)
 
     override fun hospitalConfiguration(): HospitalConfiguration = configuration
     override fun saveHospitalConfiguration(configuration: HospitalConfiguration) {
@@ -64,6 +67,7 @@ class InMemoryHospitalStore : HospitalStore {
     }
 
     override fun agents(): List<Agent> = agents.values.toList()
+    override fun agent(id: String): Agent? = agents[id]
     override fun agentsOfService(serviceId: String): List<Agent> = agents.values.filter { it.serviceId == serviceId }
     override fun saveAgent(agent: Agent) {
         agents[agent.id] = agent

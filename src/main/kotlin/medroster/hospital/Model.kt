@@ -14,8 +14,8 @@ enum class Role(val code: String) {
     }
 }
 
-/** An authenticated user of the application. */
-data class User(val id: String, val role: Role)
+/** A user of the application. Agents sign in with their email. */
+data class User(val id: String, val role: Role, val email: String? = null)
 
 /**
  * The night period a service counts its shifts' night hours against.
@@ -148,24 +148,87 @@ enum class WorkPattern(val code: String) {
     }
 }
 
-/** An agent: the team and work pattern are the agent's own. A null service means unassigned. */
+/** Special statuses of an agent that change the work-time rules. */
+enum class AgentStatus(val code: String) {
+    MI_TEMPS_THERAPEUTIQUE("mi_temps_therapeutique"),
+    TEMPS_PARTIEL_L612_3("temps_partiel_L612_3");
+
+    companion object {
+        fun fromCode(code: String): AgentStatus? = entries.firstOrNull { it.code == code }
+    }
+}
+
+/**
+ * An agent as entered when they are added or edited. Every field may be
+ * missing: [AgentRules.validate] decides what is required.
+ */
+// @rule R-AGENT-001
+data class AgentDraft(
+    val firstName: String? = null,
+    val lastName: String? = null,
+    val email: String? = null,
+    val team: Team? = null,
+    val workPattern: WorkPattern? = null,
+    val corps: String? = null,
+    val fullTime: Boolean? = null,
+    val status: AgentStatus? = null,
+    val timeCountedInDays: Boolean? = null,
+)
+
+/**
+ * An agent: who they are, and the work dispositions later needed to compute
+ * rosters. The team and work pattern are the agent's own, not the service's.
+ * The id is also the id of the agent's application user (role agent).
+ * A null service means the agent has no service.
+ */
+// @rule R-AGENT-001
+// @rule R-AGENT-004
+// @rule R-AGENT-006
 // @rule R-SERVICE-002
 // @rule R-SERVICE-010
 data class Agent(
     val id: String,
-    val name: String,
-    val team: Team?,
-    val workPattern: WorkPattern?,
+    val firstName: String,
+    val lastName: String,
+    val email: String,
+    // @rule R-AGENT-004 at most one service at a time
     val serviceId: String?,
-)
+    val team: Team? = null,
+    val workPattern: WorkPattern? = null,
+    val corps: String? = null,
+    // @rule R-AGENT-002 full time by default
+    val fullTime: Boolean = true,
+    val status: AgentStatus? = null,
+    val timeCountedInDays: Boolean? = null,
+) {
+    /** The recorded facts by field name, in the order the agent record lists them. */
+    // @rule R-AGENT-001
+    fun details(): Map<String, Any?> = linkedMapOf(
+        "first_name" to firstName,
+        "last_name" to lastName,
+        "email" to email,
+        "service" to serviceId,
+        "team" to team,
+        "work_pattern" to workPattern,
+        "corps" to corps,
+        "full_time" to fullTime,
+        "agent_status" to status,
+        "time_counted_in_days" to timeCountedInDays,
+    )
+}
 
-/** A roster already computed for a service, with the night period it was computed with. */
+/**
+ * A roster already computed for a service, with the night period and the
+ * agents it was computed with.
+ */
 // @rule R-SERVICE-007
+// @rule R-AGENT-008
 data class Roster(
     val id: String,
     val serviceId: String,
     val period: YearMonth,
     val nightPeriod: NightPeriod,
+    val agentIds: Set<String> = emptySet(),
 )
 
 /** The hospital configuration: the single establishment's own facts. */

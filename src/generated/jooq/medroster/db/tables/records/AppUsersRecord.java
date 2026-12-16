@@ -62,6 +62,20 @@ public class AppUsersRecord extends UpdatableRecordImpl<AppUsersRecord> {
         return (String) get(2);
     }
 
+    /**
+     * Setter for <code>public.app_users.email</code>.
+     */
+    public void setEmail(String value) {
+        set(3, value);
+    }
+
+    /**
+     * Getter for <code>public.app_users.email</code>.
+     */
+    public String getEmail() {
+        return (String) get(3);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -85,12 +99,13 @@ public class AppUsersRecord extends UpdatableRecordImpl<AppUsersRecord> {
     /**
      * Create a detached, initialised AppUsersRecord
      */
-    public AppUsersRecord(UUID id, String role, String displayName) {
+    public AppUsersRecord(UUID id, String role, String displayName, String email) {
         super(AppUsers.APP_USERS);
 
         setId(id);
         setRole(role);
         setDisplayName(displayName);
+        setEmail(email);
         resetTouchedOnNotNull();
     }
 }

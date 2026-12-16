@@ -35,59 +35,143 @@ public class AgentsRecord extends UpdatableRecordImpl<AgentsRecord> {
     }
 
     /**
-     * Setter for <code>public.agents.name</code>.
-     */
-    public void setName(String value) {
-        set(1, value);
-    }
-
-    /**
-     * Getter for <code>public.agents.name</code>.
-     */
-    public String getName() {
-        return (String) get(1);
-    }
-
-    /**
      * Setter for <code>public.agents.team</code>.
      */
     public void setTeam(String value) {
-        set(2, value);
+        set(1, value);
     }
 
     /**
      * Getter for <code>public.agents.team</code>.
      */
     public String getTeam() {
-        return (String) get(2);
+        return (String) get(1);
     }
 
     /**
      * Setter for <code>public.agents.work_pattern</code>.
      */
     public void setWorkPattern(String value) {
-        set(3, value);
+        set(2, value);
     }
 
     /**
      * Getter for <code>public.agents.work_pattern</code>.
      */
     public String getWorkPattern() {
-        return (String) get(3);
+        return (String) get(2);
     }
 
     /**
      * Setter for <code>public.agents.service_id</code>.
      */
     public void setServiceId(UUID value) {
-        set(4, value);
+        set(3, value);
     }
 
     /**
      * Getter for <code>public.agents.service_id</code>.
      */
     public UUID getServiceId() {
-        return (UUID) get(4);
+        return (UUID) get(3);
+    }
+
+    /**
+     * Setter for <code>public.agents.first_name</code>.
+     */
+    public void setFirstName(String value) {
+        set(4, value);
+    }
+
+    /**
+     * Getter for <code>public.agents.first_name</code>.
+     */
+    public String getFirstName() {
+        return (String) get(4);
+    }
+
+    /**
+     * Setter for <code>public.agents.last_name</code>.
+     */
+    public void setLastName(String value) {
+        set(5, value);
+    }
+
+    /**
+     * Getter for <code>public.agents.last_name</code>.
+     */
+    public String getLastName() {
+        return (String) get(5);
+    }
+
+    /**
+     * Setter for <code>public.agents.email</code>.
+     */
+    public void setEmail(String value) {
+        set(6, value);
+    }
+
+    /**
+     * Getter for <code>public.agents.email</code>.
+     */
+    public String getEmail() {
+        return (String) get(6);
+    }
+
+    /**
+     * Setter for <code>public.agents.corps</code>.
+     */
+    public void setCorps(String value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>public.agents.corps</code>.
+     */
+    public String getCorps() {
+        return (String) get(7);
+    }
+
+    /**
+     * Setter for <code>public.agents.full_time</code>.
+     */
+    public void setFullTime(Boolean value) {
+        set(8, value);
+    }
+
+    /**
+     * Getter for <code>public.agents.full_time</code>.
+     */
+    public Boolean getFullTime() {
+        return (Boolean) get(8);
+    }
+
+    /**
+     * Setter for <code>public.agents.agent_status</code>.
+     */
+    public void setAgentStatus(String value) {
+        set(9, value);
+    }
+
+    /**
+     * Getter for <code>public.agents.agent_status</code>.
+     */
+    public String getAgentStatus() {
+        return (String) get(9);
+    }
+
+    /**
+     * Setter for <code>public.agents.time_counted_in_days</code>.
+     */
+    public void setTimeCountedInDays(Boolean value) {
+        set(10, value);
+    }
+
+    /**
+     * Getter for <code>public.agents.time_counted_in_days</code>.
+     */
+    public Boolean getTimeCountedInDays() {
+        return (Boolean) get(10);
     }
 
     // -------------------------------------------------------------------------
@@ -113,14 +197,20 @@ public class AgentsRecord extends UpdatableRecordImpl<AgentsRecord> {
     /**
      * Create a detached, initialised AgentsRecord
      */
-    public AgentsRecord(UUID id, String name, String team, String workPattern, UUID serviceId) {
+    public AgentsRecord(UUID id, String team, String workPattern, UUID serviceId, String firstName, String lastName, String email, String corps, Boolean fullTime, String agentStatus, Boolean timeCountedInDays) {
         super(Agents.AGENTS);
 
         setId(id);
-        setName(name);
         setTeam(team);
         setWorkPattern(workPattern);
         setServiceId(serviceId);
+        setFirstName(firstName);
+        setLastName(lastName);
+        setEmail(email);
+        setCorps(corps);
+        setFullTime(fullTime);
+        setAgentStatus(agentStatus);
+        setTimeCountedInDays(timeCountedInDays);
         resetTouchedOnNotNull();
     }
 }

@@ -7,6 +7,7 @@ package medroster.db;
 import medroster.db.tables.Agents;
 import medroster.db.tables.AppUsers;
 import medroster.db.tables.HospitalConfiguration;
+import medroster.db.tables.RosterAgents;
 import medroster.db.tables.Rosters;
 import medroster.db.tables.ServiceCadres;
 import medroster.db.tables.Services;
@@ -32,6 +33,11 @@ public class Tables {
      * The table <code>public.hospital_configuration</code>.
      */
     public static final HospitalConfiguration HOSPITAL_CONFIGURATION = HospitalConfiguration.HOSPITAL_CONFIGURATION;
+
+    /**
+     * The table <code>public.roster_agents</code>.
+     */
+    public static final RosterAgents ROSTER_AGENTS = RosterAgents.ROSTER_AGENTS;
 
     /**
      * The table <code>public.rosters</code>.

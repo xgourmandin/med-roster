@@ -142,11 +142,17 @@ class HospitalAdmin(private val store: HospitalStore) {
     // @rule R-SERVICE-007
     fun nightPeriodForNextRoster(serviceId: String): NightPeriod? = store.service(serviceId)?.nightPeriod
 
-    /** Records a computed roster with the service's night period at that time. */
+    /** The agents the next roster computed for the service will include: its agents now. */
+    // @rule R-AGENT-008
+    fun agentsForNextRoster(serviceId: String): List<Agent> = store.agentsOfService(serviceId)
+
+    /** Records a computed roster with the service's night period and agents at that time. */
     // @rule R-SERVICE-007
+    // @rule R-AGENT-008
     fun recordComputedRoster(serviceId: String, period: YearMonth): Roster? {
         val nightPeriod = nightPeriodForNextRoster(serviceId) ?: return null
-        val roster = Roster(store.newId(), serviceId, period, nightPeriod)
+        val agentIds = agentsForNextRoster(serviceId).map { it.id }.toSet()
+        val roster = Roster(store.newId(), serviceId, period, nightPeriod, agentIds)
         store.insertRoster(roster)
         return roster
     }

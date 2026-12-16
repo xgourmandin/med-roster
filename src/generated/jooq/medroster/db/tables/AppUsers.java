@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import medroster.db.Keys;
 import medroster.db.Public;
+import medroster.db.tables.Agents.AgentsPath;
 import medroster.db.tables.ServiceCadres.ServiceCadresPath;
 import medroster.db.tables.Services.ServicesPath;
 import medroster.db.tables.records.AppUsersRecord;
@@ -75,6 +76,11 @@ public class AppUsers extends TableImpl<AppUsersRecord> {
      * The column <code>public.app_users.display_name</code>.
      */
     public final TableField<AppUsersRecord, String> DISPLAY_NAME = createField(DSL.name("display_name"), SQLDataType.CLOB, this, "");
+
+    /**
+     * The column <code>public.app_users.email</code>.
+     */
+    public final TableField<AppUsersRecord, String> EMAIL = createField(DSL.name("email"), SQLDataType.CLOB, this, "");
 
     private AppUsers(Name alias, Table<AppUsersRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -146,6 +152,19 @@ public class AppUsers extends TableImpl<AppUsersRecord> {
     @Override
     public UniqueKey<AppUsersRecord> getPrimaryKey() {
         return Keys.APP_USERS_PKEY;
+    }
+
+    private transient AgentsPath _agents;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.agents</code>
+     * table
+     */
+    public AgentsPath agents() {
+        if (_agents == null)
+            _agents = new AgentsPath(this, null, Keys.AGENTS__AGENTS_USER_FKEY.getInverseKey());
+
+        return _agents;
     }
 
     private transient ServiceCadresPath _serviceCadres;

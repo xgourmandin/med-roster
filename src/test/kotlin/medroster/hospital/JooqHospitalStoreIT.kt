@@ -37,6 +37,15 @@ class JooqHospitalStoreIT {
     )
     private val store = JooqHospitalStore(dataSource)
     private val hospital = HospitalAdmin(store)
+
+    /** Sign-in accounts made directly in auth.users, standing in for Supabase Auth's admin API. */
+    private val accounts = AgentAccounts { email, _, _ ->
+        UUID.randomUUID().also {
+            sql("insert into auth.users (id, aud, role, email) values (?, 'authenticated', 'authenticated', ?)", it, email)
+            agentIds += it
+        }.toString()
+    }
+    private val agentManagement = AgentManagement(store, accounts)
     private val suffix = UUID.randomUUID().toString().take(8)
 
     private val adminId = UUID.randomUUID()
@@ -67,7 +76,7 @@ class JooqHospitalStoreIT {
     @AfterAll
     fun cleanUp() {
         serviceIds.forEach { sql("delete from public.services where id = ?", UUID.fromString(it)) }
-        agentIds.forEach { sql("delete from public.agents where id = ?", it) }
+        agentIds.forEach { sql("delete from auth.users where id = ?", it) }
         listOf(adminId, cadreId, otherCadreId).forEach { sql("delete from auth.users where id = ?", it) }
         savedConfiguration?.let(store::saveHospitalConfiguration)
         dataSource.close()
@@ -160,11 +169,32 @@ class JooqHospitalStoreIT {
     }
 
     @Test
+    fun `an agent round-trips with their user, and a roster keeps its agents`() {
+        val service = create("Neurologie")
+        val added = done(
+            agentManagement.createAgent(
+                admin,
+                service.id,
+                AgentDraft(
+                    firstName = "Marie", lastName = "Durand", email = "marie.$suffix@medroster.test",
+                    team = Team.NUIT, workPattern = WorkPattern.CONTINU, corps = "infirmiers",
+                    fullTime = false, status = AgentStatus.TEMPS_PARTIEL_L612_3, timeCountedInDays = true,
+                ),
+            ),
+        ).agent
+        assertEquals(added, store.agent(added.id))
+        assertEquals(User(added.id, Role.AGENT, added.email), store.user(added.id))
+        val roster = hospital.recordComputedRoster(service.id, YearMonth.of(2026, 4))!!
+        assertEquals(setOf(added.id), store.rostersOfService(service.id).single().agentIds)
+        assertEquals(roster, store.rostersOfService(service.id).single())
+    }
+
+    @Test
     fun `deleting a service removes its rosters and keeps its agents unassigned`() {
         val service = create("Pediatrie")
-        val agent = Agent(UUID.randomUUID().toString(), "Agent $suffix", Team.NUIT, WorkPattern.entries.first(), service.id)
-        agentIds += UUID.fromString(agent.id)
-        store.saveAgent(agent)
+        val agent = done(
+            agentManagement.createAgent(admin, service.id, AgentDraft(firstName = "Agent", lastName = suffix, email = "agent.$suffix@medroster.test", team = Team.NUIT, corps = "aides_soignants")),
+        ).agent
         val roster = hospital.recordComputedRoster(service.id, YearMonth.of(2026, 3))!!
         assertEquals(listOf(roster), store.rostersOfService(service.id))
         assertEquals(listOf(agent), store.agentsOfService(service.id))

@@ -30,4 +30,29 @@ object AccessPolicy {
         Role.CADRE_DE_SANTE -> user.id in service.cadreIds
         Role.AGENT -> false
     }
+
+    /** Admins add agents to any service; a cadre de santé only to the services they are responsible for. */
+    // @rule R-ACCESS-007
+    // @rule R-ACCESS-002
+    fun canAddAgentsTo(user: User, service: Service): Boolean = when (user.role) {
+        Role.ADMIN -> true
+        Role.CADRE_DE_SANTE -> user.id in service.cadreIds
+        Role.AGENT -> false
+    }
+
+    /**
+     * Admins manage every agent of the hospital; a cadre de santé only the agents
+     * of a service they are responsible for. [service] is the agent's service.
+     */
+    // @rule R-ACCESS-001
+    // @rule R-ACCESS-002
+    fun canManageAgent(user: User, service: Service?): Boolean = when (user.role) {
+        Role.ADMIN -> true
+        Role.CADRE_DE_SANTE -> service != null && user.id in service.cadreIds
+        Role.AGENT -> false
+    }
+
+    /** Only admins move an agent straight from one service to another. */
+    // @rule R-AGENT-009
+    fun canTransferAgents(user: User): Boolean = user.role == Role.ADMIN
 }

@@ -10,6 +10,7 @@ import java.util.List;
 import medroster.db.tables.Agents;
 import medroster.db.tables.AppUsers;
 import medroster.db.tables.HospitalConfiguration;
+import medroster.db.tables.RosterAgents;
 import medroster.db.tables.Rosters;
 import medroster.db.tables.ServiceCadres;
 import medroster.db.tables.Services;
@@ -49,6 +50,11 @@ public class Public extends SchemaImpl {
     public final HospitalConfiguration HOSPITAL_CONFIGURATION = HospitalConfiguration.HOSPITAL_CONFIGURATION;
 
     /**
+     * The table <code>public.roster_agents</code>.
+     */
+    public final RosterAgents ROSTER_AGENTS = RosterAgents.ROSTER_AGENTS;
+
+    /**
      * The table <code>public.rosters</code>.
      */
     public final Rosters ROSTERS = Rosters.ROSTERS;
@@ -82,6 +88,7 @@ public class Public extends SchemaImpl {
             Agents.AGENTS,
             AppUsers.APP_USERS,
             HospitalConfiguration.HOSPITAL_CONFIGURATION,
+            RosterAgents.ROSTER_AGENTS,
             Rosters.ROSTERS,
             ServiceCadres.SERVICE_CADRES,
             Services.SERVICES

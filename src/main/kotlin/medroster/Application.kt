@@ -21,13 +21,18 @@ import medroster.api.AUTH
 import medroster.api.Authenticator
 import medroster.api.BadRequest
 import medroster.api.ErrorDto
+import medroster.api.SupabaseAgentAccounts
 import medroster.api.SupabaseAuthenticator
+import medroster.api.agentRoutes
 import medroster.api.UserPrincipal
 import medroster.api.hospitalRoutes
+import medroster.hospital.AgentAccounts
+import medroster.hospital.AgentManagement
 import medroster.hospital.HospitalAdmin
 import medroster.hospital.HospitalStore
 import medroster.hospital.InMemoryHospitalStore
 import medroster.hospital.JooqHospitalStore
+import medroster.hospital.LocalAgentAccounts
 import org.slf4j.LoggerFactory
 
 @Serializable
@@ -38,7 +43,23 @@ fun main() {
     val supabaseUrl = System.getenv("SUPABASE_URL") ?: "http://127.0.0.1:54321"
     val store = store()
     val authenticator = SupabaseAuthenticator(supabaseUrl, store)
-    embeddedServer(Netty, port = port) { module(HospitalAdmin(store), authenticator) }.start(wait = true)
+    val agents = AgentManagement(store, accounts(supabaseUrl, store))
+    embeddedServer(Netty, port = port) { module(HospitalAdmin(store), authenticator, agents) }.start(wait = true)
+}
+
+/**
+ * Agents' sign-in accounts: Supabase Auth invitations when the store is
+ * Postgres (SUPABASE_SERVICE_ROLE_KEY required to create agents), local ids
+ * with the in-memory store.
+ */
+private fun accounts(supabaseUrl: String, store: HospitalStore): AgentAccounts {
+    if (store is InMemoryHospitalStore) return LocalAgentAccounts()
+    val key = System.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    if (key == null) {
+        LoggerFactory.getLogger("medroster").warn("SUPABASE_SERVICE_ROLE_KEY is not set: new agents cannot be created")
+        return AgentAccounts { _, _, _ -> null }
+    }
+    return SupabaseAgentAccounts(supabaseUrl, key)
 }
 
 /** Postgres when DATABASE_URL (JDBC URL) is set, else an empty in-memory store. */
@@ -56,7 +77,7 @@ private fun store(): HospitalStore {
     return JooqHospitalStore(HikariDataSource(config))
 }
 
-fun Application.module(hospital: HospitalAdmin? = null, authenticator: Authenticator? = null) {
+fun Application.module(hospital: HospitalAdmin? = null, authenticator: Authenticator? = null, agents: AgentManagement? = null) {
     install(ContentNegotiation) { json() }
     install(StatusPages) {
         exception<BadRequest> { call, e -> call.respond(HttpStatusCode.BadRequest, ErrorDto(e.message ?: "bad_request")) }
@@ -72,5 +93,6 @@ fun Application.module(hospital: HospitalAdmin? = null, authenticator: Authentic
     routing {
         get("/health") { call.respond(Health("ok")) }
         if (hospital != null && authenticator != null) hospitalRoutes(hospital)
+        if (agents != null && authenticator != null) agentRoutes(agents)
     }
 }

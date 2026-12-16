@@ -12,6 +12,8 @@ import java.util.UUID;
 
 import medroster.db.Keys;
 import medroster.db.Public;
+import medroster.db.tables.Agents.AgentsPath;
+import medroster.db.tables.RosterAgents.RosterAgentsPath;
 import medroster.db.tables.Services.ServicesPath;
 import medroster.db.tables.records.RostersRecord;
 
@@ -173,6 +175,27 @@ public class Rosters extends TableImpl<RostersRecord> {
             _services = new ServicesPath(this, Keys.ROSTERS__ROSTERS_SERVICE_ID_FKEY, null);
 
         return _services;
+    }
+
+    private transient RosterAgentsPath _rosterAgents;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.roster_agents</code> table
+     */
+    public RosterAgentsPath rosterAgents() {
+        if (_rosterAgents == null)
+            _rosterAgents = new RosterAgentsPath(this, null, Keys.ROSTER_AGENTS__ROSTER_AGENTS_ROSTER_ID_FKEY.getInverseKey());
+
+        return _rosterAgents;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the <code>public.agents</code>
+     * table
+     */
+    public AgentsPath agents() {
+        return rosterAgents().agents();
     }
 
     @Override

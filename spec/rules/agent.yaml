@@ -1,0 +1,170 @@
+domain: agent
+rules:
+  - id: R-AGENT-001
+    statement: "An agent records who they are (first name, last name, email) and the work dispositions later needed to compute rosters: service, team, work pattern, corps, full or part time, special status (mi-temps thérapeutique, temps partiel L. 612-3) and whether their time is counted in days."
+    kind: invariant
+    decision:
+      agent_fields: [first_name, last_name, email, service, team, work_pattern, corps, full_time, agent_status, time_counted_in_days]
+    examples:
+      - given: { agent: { first_name: Marie, last_name: Durand, email: marie.durand@chu.fr, team: nuit, work_pattern: continu, corps: infirmiers } }
+        when: the agent is saved
+        then: { saved_fields_include: [first_name, last_name, email, team, work_pattern, corps] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread answer 4: keep only what roster computation needs plus name and surname to identify the agent; field list derived from the agent facts used by spec/contexts/agents.yaml and R-ONCALL rules)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-002
+    statement: When an agent is added, their first name, last name, email and corps are mandatory; every other work disposition is optional, full time is the default, and any other optional disposition left empty is unset.
+    kind: invariant
+    decision:
+      agent_mandatory_fields: [first_name, last_name, email, corps]
+      agent_optional_field_when_empty: { full_time: true, others: unset }
+    examples:
+      - given: { agent: { first_name: Marie, last_name: Durand, email: marie.durand@chu.fr, corps: infirmiers } }
+        when: the agent is added to cardiologie
+        then: { allowed: true, full_time: true, team: null, work_pattern: null }
+      - given: { agent: { first_name: Marie, last_name: Durand, email: marie.durand@chu.fr } }
+        when: the agent is added to cardiologie
+        then: { allowed: false, reason: missing_corps }
+      - given: { agent: { first_name: Marie, last_name: "", email: marie.durand@chu.fr } }
+        when: the agent is added to cardiologie
+        then: { allowed: false, reason: missing_last_name }
+      - given: { agent: { first_name: Marie, last_name: Durand, email: null } }
+        when: the agent is added to cardiologie
+        then: { allowed: false, reason: missing_email }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread answers 4-5: name + surname identify the agent, other dispositions optional, full time is the default; email mandatory because it is the identifier and the login; 'other empty = unset' is Claude's reading, to confirm)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-003
+    statement: An agent is identified by their email, which is unique among agents.
+    kind: invariant
+    decision:
+      agent_unique_fields: [email]
+    examples:
+      - given: { existing_agents: [{ email: marie.durand@chu.fr }], new_agent: { first_name: Marie, last_name: Durand, email: marie.durand@chu.fr } }
+        when: the agent is added
+        then: { allowed: false, reason: duplicate_email }
+      - given: { existing_agents: [{ email: marie.durand@chu.fr }], new_agent: { first_name: Marie, last_name: Durand, email: marie.durand2@chu.fr, corps: infirmiers } }
+        when: the agent is added
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread answer 5: email)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-004
+    statement: An agent belongs to at most one service at a time.
+    kind: invariant
+    decision:
+      agent_service_cardinality: zero_or_one
+    examples:
+      - given: { agent: marie.durand@chu.fr, agent_service: null }
+        when: the agent is added to cardiologie
+        then: { allowed: true, agent_service: cardiologie }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread answer 3: one; 'or none' follows from R-SERVICE-006, agents kept without a service)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-005
+    statement: Adding an agent to a service either creates a new agent in that service or puts an existing agent without a service into it.
+    kind: invariant
+    decision:
+      agent_add_source: [new_agent, existing_unassigned_agent]
+      unassigned_agent_assignment: allowed
+    examples:
+      - given: { agent: { first_name: Marie, last_name: Durand, email: marie.durand@chu.fr, corps: infirmiers }, agent_exists: false }
+        when: the agent is added to cardiologie
+        then: { agent_created: true, agent_service: cardiologie }
+      - given: { agent: marie.durand@chu.fr, agent_exists: true, agent_service: null }
+        when: the agent is added to cardiologie
+        then: { agent_created: false, agent_service: cardiologie }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread answer 2: both)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-006
+    statement: Every agent is also an application user with the agent role, who signs in with their email.
+    kind: invariant
+    decision:
+      agent_is_user: true
+      agent_user_role: agent
+    examples:
+      - given: { agent: { first_name: Marie, last_name: Durand, email: marie.durand@chu.fr, corps: infirmiers } }
+        when: the agent is added to cardiologie
+        then: { user_exists: true, user_email: marie.durand@chu.fr, user_role: agent }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread answer 6: person who can login with agent role)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-007
+    statement: Agent email uniqueness (R-AGENT-003) ignores letter case.
+    kind: invariant
+    decision:
+      agent_uniqueness_case_sensitive: false
+    examples:
+      - given: { existing_agents: [{ email: marie.durand@chu.fr }], new_agent: { first_name: Marie, last_name: Durand, email: Marie.Durand@CHU.fr } }
+        when: the agent is added
+        then: { allowed: false, reason: duplicate_email }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread: emails are always case insensitive)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-008
+    statement: Adding an agent to a service does not change the service's rosters already computed; the agent only appears in rosters computed afterwards.
+    kind: invariant
+    decision:
+      agent_added_applies_to: rosters_computed_after_change
+    examples:
+      - given: { service: cardiologie, computed_rosters: ["2026-03"], agent: marie.durand@chu.fr }
+        when: the agent is added to the service
+        then: { roster_2026_03_includes_agent: false, next_roster_includes_agent: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread: no change for now)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-009
+    statement: A cadre de santé can only add agents who have no service; an agent in another service must first be removed from it. An admin can also transfer an agent directly from one service to another.
+    kind: invariant
+    decision:
+      agent_from_other_service: { cadre_de_sante: refused, admin: transferred }
+    examples:
+      - given: { user_role: cadre_de_sante, user_services: [cardiologie], agent_service: pediatrie }
+        when: the user adds the agent to cardiologie
+        then: { allowed: false, agent_service: pediatrie }
+      - given: { user_role: admin, agent_service: pediatrie }
+        when: the user adds the agent to cardiologie
+        then: { allowed: true, agent_service: cardiologie }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread: only without service for the cadre profile, another cadre must remove the agent first; admin can transfer agents between services)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-010
+    statement: Adding an agent to the service they are already in does nothing.
+    kind: invariant
+    decision:
+      agent_already_in_service: no_op
+    examples:
+      - given: { agent: marie.durand@chu.fr, agent_service: cardiologie }
+        when: the agent is added to cardiologie
+        then: { allowed: true, agent_service: cardiologie, changed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread: nothing happens)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-AGENT-011
+    statement: An agent's corps (their type) is one of a fixed list, nurse (infirmiers) or nursing assistant (aides_soignants), and an agent has a single corps; any other value is refused.
+    kind: invariant
+    decision:
+      agent_corps_values: [infirmiers, aides_soignants]
+      agent_corps_list_configurable: false
+      agent_corps_cardinality: one
+    examples:
+      - given: { agent: { first_name: Marie, last_name: Durand, email: marie.durand@chu.fr, corps: aides_soignants } }
+        when: the agent is added to cardiologie
+        then: { allowed: true, corps: aides_soignants }
+      - given: { agent: { first_name: Marie, last_name: Durand, email: marie.durand@chu.fr, corps: socio_educatifs } }
+        when: the agent is added to cardiologie
+        then: { allowed: false, reason: invalid_corps }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 (agent type thread: types are nurse or nursing assistant, fixed list, one type per agent, same field as corps; value names reuse spec/contexts/agents.yaml)" }
+    status: approved
+    approved_by: [xgourmandin]

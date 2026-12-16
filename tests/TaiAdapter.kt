@@ -1,5 +1,5 @@
-// The tai adapter for F-001: maps the generated steps (tests/spec/) onto the
-// real code in medroster.hospital. It holds no expected values: it sets up
+// The tai adapter for F-001 and F-002: maps the generated steps (tests/spec/)
+// onto the real code in medroster.hospital. It holds no expected values: it sets up
 // data through the real use cases, runs them and reports what they returned.
 package tai
 
@@ -15,6 +15,11 @@ import io.kotest.property.arbitrary.subsequence
 import java.time.LocalDate
 import java.time.YearMonth
 import medroster.hospital.Agent
+import medroster.hospital.AgentAdded
+import medroster.hospital.AgentDraft
+import medroster.hospital.AgentManagement
+import medroster.hospital.AgentStatus
+import medroster.hospital.LocalAgentAccounts
 import medroster.hospital.EstablishmentCategory
 import medroster.hospital.FormalRecord
 import medroster.hospital.HospitalAdmin
@@ -38,6 +43,7 @@ import medroster.hospital.WorkPattern
 class World {
     val store = InMemoryHospitalStore()
     val hospital = HospitalAdmin(store)
+    val agentManagement = AgentManagement(store, LocalAgentAccounts())
     val admin = User("admin", Role.ADMIN).also(store::addUser)
     private val fixtureCadre = cadre("fixture-cadre")
 
@@ -116,15 +122,65 @@ class World {
     }
 
     /**
-     * Agents are written to the store directly: agent management (R-ACCESS-002)
-     * is a later feature, so F-001 has no use case that creates them.
+     * The F-001 examples' agents ("A", or {name, team, work_pattern}), created
+     * in the service by the admin through the real use case. The name is the
+     * first name; the last name and the email are fixture values.
      */
     fun saveAgents(service: Service, agents: List<*>) {
-        agents.forEachIndexed { i, a ->
+        agents.forEach { a ->
             val name = if (a is Map<*, *>) a["name"] as String else a as String
-            val team = (a as? Map<*, *>)?.get("team")?.let { Team.fromCode(it as String) ?: error("bad team $it") }
-            val pattern = (a as? Map<*, *>)?.get("work_pattern")?.let { WorkPattern.fromCode(it as String) ?: error("bad pattern $it") }
-            store.saveAgent(Agent("agent-$i-$name", name, team, pattern, service.id))
+            val facts = (a as? Map<*, *>).orEmpty().filterKeys { it != "name" }
+            @Suppress("UNCHECKED_CAST")
+            val draft = agentDraft(AgentDraft(firstName = name, lastName = "Fixture", email = "${name.lowercase()}@fixture.test", corps = FIXTURE_CORPS), facts as Map<String, Any?>)
+            done(agentManagement.createAgent(admin, service.id, draft))
+        }
+    }
+
+    /** Overlays the spec's agent facts on [base]. */
+    fun agentDraft(base: AgentDraft, facts: Map<String, Any?>): AgentDraft {
+        var d = base
+        for ((key, value) in facts) {
+            d = when (key) {
+                "first_name" -> d.copy(firstName = value as String?)
+                "last_name" -> d.copy(lastName = value as String?)
+                "email" -> d.copy(email = value as String?)
+                "team" -> d.copy(team = (value as String?)?.let { Team.fromCode(it) ?: error("bad team $it") })
+                "work_pattern" -> d.copy(workPattern = (value as String?)?.let { WorkPattern.fromCode(it) ?: error("bad pattern $it") })
+                "corps" -> d.copy(corps = value as String?)
+                "full_time" -> d.copy(fullTime = value as Boolean?)
+                "agent_status" -> d.copy(status = (value as String?)?.let { AgentStatus.fromCode(it) ?: error("bad status $it") })
+                "time_counted_in_days" -> d.copy(timeCountedInDays = value as Boolean?)
+                else -> d
+            }
+        }
+        return d
+    }
+
+    /** A new agent's draft: fixture identity under the spec's facts. */
+    fun newAgentDraft(facts: Map<String, Any?>, email: String = "fixture.agent@chu.fr"): AgentDraft =
+        agentDraft(AgentDraft(firstName = "Fixture", lastName = "Agent", email = email, corps = FIXTURE_CORPS), facts)
+
+    /**
+     * An existing agent with that email, in the named service or, for a null
+     * service, without one: created by the admin in a holding service that the
+     * admin then deletes (agents outlive their service).
+     */
+    fun existingAgent(email: String, serviceName: String?): Agent {
+        val home = ensureService(serviceName ?: "Holding service")
+        val agent = done(agentManagement.createAgent(admin, home.id, newAgentDraft(emptyMap(), email))).agent
+        if (serviceName == null) done(hospital.deleteService(admin, home.id, confirmed = true))
+        return store.agent(agent.id)!!
+    }
+
+    fun serviceName(id: String?): String? = id?.let { store.service(it)?.name }
+
+    /** A saved agent's facts in the spec's vocabulary (service by name, codes for enums). */
+    fun facts(agent: Agent): Map<String, Any?> = agent.details().mapValues { (field, value) ->
+        when (value) {
+            is Team -> value.code
+            is WorkPattern -> value.code
+            is AgentStatus -> value.code
+            else -> if (field == "service") serviceName(value as String?) else value
         }
     }
 
@@ -145,8 +201,9 @@ private val serviceFactKeys = setOf(
 )
 
 private val openDetailsOf = Regex("the user opens the details of (.+)")
+private val addedTo = Regex("(?:the agent is added to|the user adds the agent to) (.+)")
 
-class F001Adapter : Adapter {
+class HospitalAdapter : Adapter {
     private var world = World()
     private val facts = LinkedHashMap<String, Any?>()
     private val results = LinkedHashMap<String, Any?>()
@@ -158,7 +215,7 @@ class F001Adapter : Adapter {
     }
 
     override fun setContext(context: String) {
-        // F-001 has a single context (fph_agent): nothing changes with it.
+        // F-001 and F-002 have a single context (fph_agent): nothing changes with it.
     }
 
     override fun set(key: String, value: Any?) {
@@ -170,7 +227,33 @@ class F001Adapter : Adapter {
         return results[key]
     }
 
-    private fun actor(): User = world.user(facts["user_role"] as String).also { world.assignTo(it, strings(facts["user_services"])) }
+    /** The acting user: of the given role and services, or the admin when no role is given. */
+    private fun actor(): User {
+        val role = facts["user_role"] as String? ?: return world.admin
+        val services = strings(facts["user_services"]) + listOfNotNull(facts["user_service"] as String?)
+        return world.user(role).also { world.assignTo(it, services) }
+    }
+
+    /** Records what adding an agent produced, in the spec's vocabulary. */
+    private fun added(outcome: Outcome<AgentAdded>, agentId: String?) {
+        val w = world
+        results["allowed"] = allowed(outcome)
+        results["reason"] = reason(outcome)
+        val id = (outcome as? Outcome.Done)?.value?.agent?.id ?: agentId
+        val agent = id?.let { w.store.agent(it) }
+        if (outcome is Outcome.Done) {
+            results["agent_created"] = outcome.value.created
+            results["changed"] = outcome.value.changed
+        }
+        if (agent != null) {
+            results += w.facts(agent).filterKeys { it in setOf("full_time", "team", "work_pattern", "corps") }
+            results["agent_service"] = w.serviceName(agent.serviceId)
+            val user = w.store.user(agent.id)
+            results["user_exists"] = user != null
+            results["user_email"] = user?.email
+            results["user_role"] = user?.role?.code
+        }
+    }
 
     override fun perform(action: String) {
         val w = world
@@ -260,7 +343,7 @@ class F001Adapter : Adapter {
                 if (outcome is Outcome.Done) {
                     results["rosters_deleted"] = outcome.value.rostersDeleted.map { it.period.toString() }
                     val kept = w.store.agents().filter { it.id in agentIds }
-                    results["agents_kept"] = kept.map { it.name }
+                    results["agents_kept"] = kept.map { it.firstName }
                     // One value when every kept agent has the same service; the list otherwise.
                     val serviceIds = kept.map { it.serviceId }.distinct()
                     results["agents_service"] = if (serviceIds.size == 1) serviceIds.single() else serviceIds
@@ -284,17 +367,85 @@ class F001Adapter : Adapter {
             }
             "the user changes the establishment category" ->
                 results["allowed"] = allowed(w.hospital.saveHospitalConfiguration(actor(), true, EstablishmentCategory.L5_5))
-            else -> {
-                val name = openDetailsOf.matchEntire(action)?.groupValues?.get(1)
-                    ?: throw AssertionError("tests/TaiAdapter.kt does not map the action \"$action\"")
-                val user = actor()
-                results["allowed"] = allowed(w.hospital.service(user, w.ensureService(name).id))
+            // --- F-002: agents of a service ---------------------------------
+            "the user edits the agent" -> {
+                val agent = w.existingAgent("edited.agent@chu.fr", facts["agent_service"] as String)
+                results["allowed"] = allowed(w.agentManagement.updateAgent(actor(), agent.id) { it.copy(team = Team.NUIT) })
             }
+            "the user adds an agent to the service" -> {
+                val user = actor()
+                val service = w.ensureService(facts["service"] as String)
+                results["allowed"] = allowed(w.agentManagement.createAgent(user, service.id, w.newAgentDraft(emptyMap())))
+            }
+            "the agent is saved" -> {
+                @Suppress("UNCHECKED_CAST")
+                val given = facts["agent"] as Map<String, Any?>
+                val outcome = w.agentManagement.createAgent(actor(), w.ensureService("cardiologie").id, w.agentDraft(AgentDraft(), given))
+                results["allowed"] = allowed(outcome)
+                if (outcome is Outcome.Done) {
+                    val saved = w.facts(w.store.agent(outcome.value.agent.id)!!)
+                    // Fields of the saved agent (in its own order) that hold the given value.
+                    results["saved_fields_include"] = saved.keys.filter { k -> given.containsKey(k) && saved[k] == given[k] }
+                }
+            }
+            "the agent is added" -> {
+                val service = w.ensureService("cardiologie")
+                (facts["existing_agents"] as List<*>).forEach { w.existingAgent((it as Map<*, *>)["email"] as String, service.name) }
+                @Suppress("UNCHECKED_CAST")
+                added(w.agentManagement.createAgent(actor(), service.id, w.agentDraft(AgentDraft(), facts["new_agent"] as Map<String, Any?>)), null)
+            }
+            "the agent is added to the service" -> {
+                val service = w.ensureService(facts["service"] as String)
+                val agent = w.existingAgent(facts["agent"] as String, facts["agent_service"] as String?)
+                val periods = strings(facts["computed_rosters"])
+                w.recordRosters(service, periods)
+                added(w.agentManagement.addExistingAgent(actor(), service.id, agent.email), agent.id)
+                val rosters = w.store.rostersOfService(service.id)
+                periods.forEach { p ->
+                    results["roster_${p.replace('-', '_')}_includes_agent"] = agent.id in rosters.single { it.period.toString() == p }.agentIds
+                }
+                // The next roster: computed for the month after the last one computed.
+                val nextPeriod = rosters.maxOfOrNull { it.period }?.plusMonths(1) ?: YearMonth.of(2027, 1)
+                results["next_roster_includes_agent"] = agent.id in w.hospital.recordComputedRoster(service.id, nextPeriod)!!.agentIds
+            }
+            else -> {
+                val target = addedTo.matchEntire(action)?.groupValues?.get(1)
+                val name = openDetailsOf.matchEntire(action)?.groupValues?.get(1)
+                when {
+                    target != null -> addTo(target)
+                    name != null -> {
+                        val user = actor()
+                        results["allowed"] = allowed(w.hospital.service(user, w.ensureService(name).id))
+                    }
+                    else -> throw AssertionError("tests/TaiAdapter.kt does not map the action \"$action\"")
+                }
+            }
+        }
+    }
+
+    /**
+     * "the agent is added to X" / "the user adds the agent to X": a new agent
+     * (given as an object, not existing) is created in X; an existing agent
+     * (given by email, or agent_exists) is put in X.
+     */
+    private fun addTo(target: String) {
+        val w = world
+        val user = actor()
+        val service = w.ensureService(target)
+        val given = facts["agent"]
+        val exists = facts["agent_exists"] as Boolean? ?: (given !is Map<*, *>)
+        if (!exists) {
+            @Suppress("UNCHECKED_CAST")
+            added(w.agentManagement.createAgent(user, service.id, w.agentDraft(AgentDraft(), given as Map<String, Any?>)), null)
+        } else {
+            val email = (given as? Map<*, *>)?.get("email") as String? ?: given as String? ?: "moved.agent@chu.fr"
+            val agent = w.existingAgent(email, facts["agent_service"] as String?)
+            added(w.agentManagement.addExistingAgent(user, service.id, agent.email), agent.id)
         }
     }
 }
 
-val adapter: Adapter = F001Adapter()
+val adapter: Adapter = HospitalAdapter()
 
 // --- Invariants: arbitraries in the vocabulary of each rule's `given`, and a
 // check that runs the real code. ---------------------------------------------
@@ -326,6 +477,47 @@ private fun nightMinutes(shift: String, period: NightPeriod): Int {
 private fun subset(names: List<String>): Arb<List<String>> = Arb.subsequence(names)
 
 private fun hold(block: (World) -> Boolean): Boolean = block(World())
+
+/** The corps of R-AGENT-011, in the spec's vocabulary. */
+private val corpsValues = listOf("infirmiers", "aides_soignants")
+
+private val emails = listOf("marie.durand@chu.fr", "paul.martin@chu.fr", "lea.bernard@chu.fr", "jean.petit@chu.fr")
+private fun randomCase(text: String, upper: List<Boolean>): String =
+    text.mapIndexed { i, c -> if (upper[i]) c.uppercaseChar() else c }.joinToString("")
+
+/** The corps a fixture agent gets when the spec does not name one (the corps is mandatory). */
+const val FIXTURE_CORPS = "infirmiers"
+
+/** Agent facts in the vocabulary of the examples' `agent`. */
+private fun arbAgent(withDispositions: Boolean): Arb<Map<String, Any?>> = arbitrary {
+    val agent = linkedMapOf<String, Any?>(
+        "email" to Arb.element(emails).bind(),
+        "first_name" to Arb.element("Marie", "Paul", "Léa").bind(),
+        "last_name" to Arb.element("Durand", "Martin", "Bernard").bind(),
+        "corps" to Arb.element(corpsValues).bind(),
+    )
+    if (withDispositions) {
+        if (Arb.boolean().bind()) agent["team"] = Arb.element(Team.entries.map { it.code }).bind()
+        if (Arb.boolean().bind()) agent["work_pattern"] = Arb.element(WorkPattern.entries.map { it.code }).bind()
+        if (Arb.boolean().bind()) agent["full_time"] = Arb.boolean().bind()
+        if (Arb.boolean().bind()) agent["agent_status"] = Arb.element(AgentStatus.entries.map { it.code }).bind()
+        if (Arb.boolean().bind()) agent["time_counted_in_days"] = Arb.boolean().bind()
+    }
+    agent
+}
+
+/** A new agent is refused as a duplicate exactly when an existing agent has the same email, ignoring case. */
+private fun uniqueEmail(f: Facts): Boolean = hold { w ->
+    val service = w.ensureService("cardiologie")
+    val existing = (f["existing_agents"] as List<*>).map { (it as Map<*, *>)["email"] as String }
+    existing.forEach { w.existingAgent(it, service.name) }
+    @Suppress("UNCHECKED_CAST")
+    val new = f["new_agent"] as Map<String, Any?>
+    val clash = existing.any { it.lowercase() == (new["email"] as String).lowercase() }
+    val outcome = w.agentManagement.createAgent(w.admin, service.id, w.agentDraft(AgentDraft(), new))
+    allowed(outcome) == !clash && (!clash || reason(outcome) == "duplicate_email")
+}
+
 
 val invariants: Map<String, Invariant> = mapOf(
     "R-ACCESS-001" to Invariant(
@@ -680,6 +872,297 @@ val invariants: Map<String, Invariant> = mapOf(
                 val outcome = w.hospital.saveHospitalConfiguration(actor, true, category)
                 allowed(outcome) == (actor.role == Role.ADMIN) &&
                     (outcome !is Outcome.Done || w.store.hospitalConfiguration().category == category)
+            }
+        },
+    ),
+    // --- F-002 -------------------------------------------------------------
+    "R-ACCESS-002" to Invariant(
+        arb = arbitrary {
+            // A single service as in the examples, or (key user_services) a cadre of several.
+            val several = Arb.boolean().bind()
+            mapOf(
+                "agent_service" to Arb.element(serviceNames).orNull().bind(),
+                "user_role" to Arb.element(roles).bind(),
+                if (several) "user_services" to subset(serviceNames).bind() else "user_service" to Arb.element(serviceNames).bind(),
+            )
+        },
+        holds = { f, _ ->
+            hold { w ->
+                val from = f["agent_service"] as String?
+                val agent = w.existingAgent("edited.agent@chu.fr", from)
+                val mine = strings(f["user_services"]) + listOfNotNull(f["user_service"] as String?)
+                val actor = w.user(f["user_role"] as String).also { w.assignTo(it, mine) }
+                // A cadre manages only the agents of their own services; admins the whole hospital (R-ACCESS-001); agents nobody.
+                val expected = when (actor.role) {
+                    Role.ADMIN -> true
+                    Role.CADRE_DE_SANTE -> from != null && from in mine
+                    Role.AGENT -> false
+                }
+                val outcome = w.agentManagement.updateAgent(actor, agent.id) { it.copy(team = Team.NUIT) }
+                allowed(outcome) == expected && (w.store.agent(agent.id)!!.team == Team.NUIT) == expected
+            }
+        },
+    ),
+    "R-ACCESS-007" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                "service" to Arb.element(serviceNames).bind(),
+                "user_role" to Arb.element(roles).bind(),
+                "user_services" to subset(serviceNames).bind(),
+            )
+        },
+        holds = { f, _ ->
+            hold { w ->
+                val actor = w.user(f["user_role"] as String).also { w.assignTo(it, strings(f["user_services"])) }
+                val service = w.ensureService(f["service"] as String)
+                val expected = when (actor.role) {
+                    Role.ADMIN -> true
+                    Role.CADRE_DE_SANTE -> f["service"] in strings(f["user_services"])
+                    Role.AGENT -> false
+                }
+                val outcome = w.agentManagement.createAgent(actor, service.id, w.newAgentDraft(emptyMap()))
+                allowed(outcome) == expected && w.store.agentsOfService(service.id).isNotEmpty() == expected
+            }
+        },
+    ),
+    "R-AGENT-001" to Invariant(
+        arb = arbitrary { mapOf("agent" to arbAgent(withDispositions = true).bind()) },
+        holds = { f, _ ->
+            hold { w ->
+                @Suppress("UNCHECKED_CAST")
+                val given = f["agent"] as Map<String, Any?>
+                val outcome = w.agentManagement.createAgent(w.admin, w.ensureService("cardiologie").id, w.agentDraft(AgentDraft(), given))
+                // Every given fact is recorded on the saved agent, under the same field, and so is its service.
+                outcome is Outcome.Done && w.store.agent(outcome.value.agent.id)!!.let { agent ->
+                    w.serviceName(agent.serviceId) == "cardiologie" &&
+                        w.facts(agent).let { saved -> given.all { (k, v) -> saved.containsKey(k) && saved[k] == v } }
+                }
+            }
+        },
+    ),
+    "R-AGENT-002" to Invariant(
+        arb = arbitrary {
+            val identity = Arb.element("Marie", "", "  ").orNull()
+            val agent = linkedMapOf<String, Any?>(
+                "first_name" to identity.bind(),
+                "last_name" to Arb.element("Durand", "", " ").orNull().bind(),
+                "email" to Arb.element("marie.durand@chu.fr", "", " ").orNull().bind(),
+            )
+            // The corps is absent, given empty or given a value, valid or not.
+            if (Arb.boolean().bind()) agent["corps"] = Arb.element(corpsValues + listOf("socio_educatifs", "", " ", null)).bind()
+            // Each other disposition is absent, given empty (null) or given a value.
+            val dispositions = listOf<Pair<String, List<Any?>>>(
+                "full_time" to listOf(true, false),
+                "team" to Team.entries.map { it.code },
+                "work_pattern" to WorkPattern.entries.map { it.code },
+                "agent_status" to AgentStatus.entries.map { it.code },
+                "time_counted_in_days" to listOf(true, false),
+            )
+            for ((key, values) in dispositions) {
+                if (Arb.boolean().bind()) agent[key] = Arb.element(values + listOf(null)).bind()
+            }
+            mapOf("agent" to agent)
+        },
+        holds = { f, _ ->
+            hold { w ->
+                @Suppress("UNCHECKED_CAST")
+                val given = f["agent"] as Map<String, Any?>
+                fun blank(k: String) = (given[k] as String?).isNullOrBlank()
+                val missing = listOf("first_name", "last_name", "email", "corps").filter(::blank).map { "missing_$it" }
+                val outcome = w.agentManagement.createAgent(w.admin, w.ensureService("cardiologie").id, w.agentDraft(AgentDraft(), given))
+                if (missing.isNotEmpty()) {
+                    outcome is Outcome.Rejected && outcome.reason in missing
+                } else if (given["corps"] !in corpsValues) {
+                    outcome is Outcome.Rejected && outcome.reason == "invalid_corps"
+                } else {
+                    // Full time when left empty; any other disposition left empty (absent, null or blank) is unset.
+                    fun empty(v: Any?) = v == null || (v is String && v.isBlank())
+                    outcome is Outcome.Done && w.facts(w.store.agent(outcome.value.agent.id)!!).let { saved ->
+                        saved["full_time"] == (given["full_time"] ?: true) &&
+                            saved["corps"] == given["corps"] &&
+                            listOf("team", "work_pattern", "agent_status", "time_counted_in_days").all { k ->
+                                if (empty(given[k])) saved[k] == null else saved[k] == given[k]
+                            }
+                    }
+                }
+            }
+        },
+    ),
+    "R-AGENT-003" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                "existing_agents" to Arb.subsequence(emails).bind().map { mapOf("email" to it) },
+                "new_agent" to mapOf("email" to Arb.element(emails).bind(), "first_name" to "Marie", "last_name" to "Durand", "corps" to Arb.element(corpsValues).bind()),
+            )
+        },
+        holds = { f, _ -> uniqueEmail(f) },
+    ),
+    "R-AGENT-004" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                "agent" to Arb.element(emails).bind(),
+                "agent_service" to Arb.element(serviceNames).orNull().bind(),
+                "targets" to Arb.list(Arb.element(serviceNames), 1..4).bind(),
+            )
+        },
+        holds = { f, _ ->
+            hold { w ->
+                val agent = w.existingAgent(f["agent"] as String, f["agent_service"] as String?)
+                // The admin adds the agent to service after service: each time it ends up in that one service only.
+                // The rule's example (no targets) adds the agent to cardiologie.
+                val targets = strings(f["targets"]).ifEmpty { listOf("cardiologie") }
+                targets.all { target ->
+                    val service = w.ensureService(target)
+                    allowed(w.agentManagement.addExistingAgent(w.admin, service.id, agent.email)) &&
+                        w.store.agent(agent.id)!!.serviceId == service.id
+                }
+            }
+        },
+    ),
+    "R-AGENT-005" to Invariant(
+        arb = arbitrary {
+            val email = Arb.element(emails).bind()
+            if (Arb.boolean().bind()) mapOf("agent" to mapOf("email" to email, "first_name" to "Marie", "last_name" to "Durand", "corps" to Arb.element(corpsValues).bind()), "agent_exists" to false)
+            else mapOf("agent" to email, "agent_exists" to true, "agent_service" to null)
+        },
+        holds = { f, _ ->
+            hold { w ->
+                val service = w.ensureService("cardiologie")
+                if (f["agent_exists"] == true) {
+                    val agent = w.existingAgent(f["agent"] as String, null)
+                    val before = w.store.agents().size
+                    val outcome = w.agentManagement.addExistingAgent(w.admin, service.id, agent.email)
+                    outcome is Outcome.Done && !outcome.value.created && outcome.value.agent.id == agent.id &&
+                        w.store.agent(agent.id)!!.serviceId == service.id && w.store.agents().size == before
+                } else {
+                    @Suppress("UNCHECKED_CAST")
+                    val outcome = w.agentManagement.createAgent(w.admin, service.id, w.agentDraft(AgentDraft(), f["agent"] as Map<String, Any?>))
+                    outcome is Outcome.Done && outcome.value.created && w.store.agent(outcome.value.agent.id)!!.serviceId == service.id
+                }
+            }
+        },
+    ),
+    "R-AGENT-006" to Invariant(
+        arb = arbitrary { mapOf("agent" to arbAgent(withDispositions = false).bind()) },
+        holds = { f, _ ->
+            hold { w ->
+                @Suppress("UNCHECKED_CAST")
+                val given = f["agent"] as Map<String, Any?>
+                val outcome = w.agentManagement.createAgent(w.admin, w.ensureService("cardiologie").id, w.agentDraft(AgentDraft(), given))
+                outcome is Outcome.Done && w.store.user(outcome.value.agent.id).let { u ->
+                    u != null && u.role == Role.AGENT && u.email == given["email"]
+                }
+            }
+        },
+    ),
+    "R-AGENT-007" to Invariant(
+        arb = arbitrary {
+            val email = Arb.element(emails).bind()
+            mapOf(
+                // Both the existing and the new emails come in any letter case.
+                "existing_agents" to Arb.subsequence(emails).bind().map { e ->
+                    mapOf("email" to randomCase(e, Arb.list(Arb.boolean(), e.length..e.length).bind()))
+                },
+                "new_agent" to mapOf(
+                    "email" to randomCase(email, Arb.list(Arb.boolean(), email.length..email.length).bind()),
+                    "first_name" to "Marie",
+                    "last_name" to "Durand",
+                    "corps" to Arb.element(corpsValues).bind(),
+                ),
+            )
+        },
+        holds = { f, _ -> uniqueEmail(f) },
+    ),
+    "R-AGENT-008" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                "agent" to Arb.element(emails).bind(),
+                "computed_rosters" to Arb.subsequence(listOf("2026-01", "2026-02", "2026-03", "2026-04")).bind(),
+                "service" to Arb.element(serviceNames).bind(),
+                // How the agent comes into the service: an existing agent without a service,
+                // a new agent, or an admin transfer from another service.
+                "via" to Arb.element("unassigned", "new", "transfer").bind(),
+            )
+        },
+        holds = { f, _ ->
+            hold { w ->
+                val service = w.ensureService(f["service"] as String)
+                val email = f["agent"] as String
+                val via = f["via"] as String? ?: "unassigned"
+                val other = if (via == "transfer") serviceNames.first { it != service.name } else null
+                val existing = if (via == "new") null else w.existingAgent(email, other)
+                w.recordRosters(service, strings(f["computed_rosters"]))
+                val before = w.store.rostersOfService(service.id).associate { it.id to it.agentIds }
+                val agent = existing?.also { w.done(w.agentManagement.addExistingAgent(w.admin, service.id, it.email)) }
+                    ?: w.done(w.agentManagement.createAgent(w.admin, service.id, w.newAgentDraft(emptyMap(), email))).agent
+                val next = w.hospital.recordComputedRoster(service.id, YearMonth.of(2027, 1))!!
+                // Rosters computed before are unchanged; the next one computed includes the agent.
+                w.store.rostersOfService(service.id).filter { it.id in before }.all { it.agentIds == before[it.id] } &&
+                    agent.id in next.agentIds
+            }
+        },
+    ),
+    "R-AGENT-009" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                "agent_service" to Arb.element(serviceNames).orNull().bind(),
+                "user_role" to Arb.element(roles).bind(),
+                "user_services" to subset(serviceNames).bind(),
+                "target" to Arb.element(serviceNames).bind(),
+            ).let { if (it["user_role"] == "agent") it + ("user_services" to emptyList<String>()) else it }
+        },
+        holds = { f, _ ->
+            hold { w ->
+                val from = f["agent_service"] as String?
+                // The rule's examples (no target) add the agent to cardiologie.
+                val target = f["target"] as String? ?: "cardiologie"
+                val actor = w.user(f["user_role"] as String).also { w.assignTo(it, strings(f["user_services"])) }
+                val agent = w.existingAgent("moved.agent@chu.fr", from)
+                val service = w.ensureService(target)
+                val outcome = w.agentManagement.addExistingAgent(actor, service.id, agent.email)
+                val mayAdd = actor.role == Role.ADMIN || target in strings(f["user_services"])
+                val expected = mayAdd && (from == null || from == target || actor.role == Role.ADMIN)
+                allowed(outcome) == expected &&
+                    w.serviceName(w.store.agent(agent.id)!!.serviceId) == (if (expected) target else from)
+            }
+        },
+    ),
+    "R-AGENT-011" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                "agent" to mapOf(
+                    "email" to Arb.element(emails).bind(),
+                    "first_name" to "Marie",
+                    "last_name" to "Durand",
+                    "corps" to Arb.element(corpsValues + listOf("socio_educatifs", "medecins", "Infirmiers", "infirmiers,aides_soignants")).bind(),
+                ),
+            )
+        },
+        holds = { f, _ ->
+            hold { w ->
+                @Suppress("UNCHECKED_CAST")
+                val given = f["agent"] as Map<String, Any?>
+                val outcome = w.agentManagement.createAgent(w.admin, w.ensureService("cardiologie").id, w.agentDraft(AgentDraft(), given))
+                // Accepted, and recorded as given, exactly when the corps is one of the list; otherwise refused as invalid.
+                if (given["corps"] in corpsValues) {
+                    outcome is Outcome.Done && w.store.agent(outcome.value.agent.id)!!.corps == given["corps"]
+                } else {
+                    outcome is Outcome.Rejected && outcome.reason == "invalid_corps"
+                }
+            }
+        },
+    ),
+    "R-AGENT-010" to Invariant(
+        arb = arbitrary {
+            mapOf("agent" to Arb.element(emails).bind(), "agent_service" to Arb.element(serviceNames).bind(), "user_role" to Arb.element("admin", "cadre_de_sante").bind())
+        },
+        holds = { f, _ ->
+            hold { w ->
+                val name = f["agent_service"] as String
+                val actor = (f["user_role"] as String?)?.let { w.user(it).also { u -> w.assignTo(u, listOf(name)) } } ?: w.admin
+                val agent = w.existingAgent(f["agent"] as String, name)
+                val outcome = w.agentManagement.addExistingAgent(actor, w.ensureService(name).id, agent.email)
+                outcome is Outcome.Done && !outcome.value.changed && w.store.agent(agent.id) == agent
             }
         },
     ),

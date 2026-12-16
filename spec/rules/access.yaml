@@ -107,3 +107,25 @@ rules:
     source: { type: interview, ref: "xgourmandin, 2026-12-15 (thread answer: yes, admins assign cadres when configuring a service)" }
     status: approved
     approved_by: [xgourmandin]
+
+  - id: R-ACCESS-007
+    statement: Both an admin (any service) and a cadre de santé (only the services they are responsible for) can add agents to a service.
+    kind: invariant
+    decision:
+      agent_add_roles: { admin: any_service, cadre_de_sante: own_services }
+    examples:
+      - given: { user_role: admin, service: pediatrie }
+        when: the user adds an agent to the service
+        then: { allowed: true }
+      - given: { user_role: cadre_de_sante, user_services: [cardiologie], service: cardiologie }
+        when: the user adds an agent to the service
+        then: { allowed: true }
+      - given: { user_role: cadre_de_sante, user_services: [cardiologie], service: pediatrie }
+        when: the user adds an agent to the service
+        then: { allowed: false }
+      - given: { user_role: agent, service: cardiologie }
+        when: the user adds an agent to the service
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread answer 1: yes, admins can add agents too; cadre scope from R-ACCESS-002)" }
+    status: approved
+    approved_by: [xgourmandin]

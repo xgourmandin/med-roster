@@ -1,0 +1,57 @@
+feature:
+  id: F-002
+  intent: Let the people allowed to manage a service's agents add agents to that service, recording on each agent the facts the work-time rules later depend on, so the service's rosters can be computed for them.
+  # Only the base context is listed: the agent contexts (nuit_exclusive,
+  # regime_equivalence, travail_discontinu, ...) are derived later from the
+  # facts recorded here (team, work pattern, corps, full time...), they do
+  # not change who may add an agent or how. Whether the recorded facts must
+  # differ by context is asked as an open question.
+  contexts:
+    - fph_agent
+  decision_points:
+    # who may add an agent, and to which service
+    - service_agents_manager_role
+    - cadre_de_sante_scope
+    - admin_scope
+    - agent_add_roles
+    # what an agent is and what is recorded on it
+    - agent_fields
+    - agent_mandatory_fields
+    - agent_optional_field_when_empty
+    - team_scope
+    - work_pattern_scope
+    - agent_unique_fields
+    - agent_uniqueness_case_sensitive
+    - agent_corps_values
+    - agent_corps_list_configurable
+    - agent_corps_cardinality
+    # membership
+    - agent_service_cardinality
+    - agent_add_source
+    - unassigned_agent_assignment
+    - agents_on_service_deletion
+    - agent_from_other_service
+    - agent_already_in_service
+    # effect on rosters
+    - agent_added_applies_to
+    - agent_is_user
+    - agent_user_role
+  rules:
+    - R-ACCESS-001
+    - R-ACCESS-002
+    - R-SERVICE-002
+    - R-SERVICE-006
+    - R-SERVICE-010
+    - R-ACCESS-007
+    - R-AGENT-001
+    - R-AGENT-002
+    - R-AGENT-003
+    - R-AGENT-004
+    - R-AGENT-005
+    - R-AGENT-006
+    - R-AGENT-007
+    - R-AGENT-008
+    - R-AGENT-009
+    - R-AGENT-010
+    - R-AGENT-011
+  open_questions: []
