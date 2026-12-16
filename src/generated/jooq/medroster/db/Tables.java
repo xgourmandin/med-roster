@@ -8,9 +8,12 @@ import medroster.db.tables.Agents;
 import medroster.db.tables.AppUsers;
 import medroster.db.tables.HospitalConfiguration;
 import medroster.db.tables.RosterAgents;
+import medroster.db.tables.RosterShiftTypes;
 import medroster.db.tables.Rosters;
 import medroster.db.tables.ServiceCadres;
 import medroster.db.tables.Services;
+import medroster.db.tables.ShiftStaffing;
+import medroster.db.tables.ShiftTypes;
 
 
 /**
@@ -40,6 +43,11 @@ public class Tables {
     public static final RosterAgents ROSTER_AGENTS = RosterAgents.ROSTER_AGENTS;
 
     /**
+     * The table <code>public.roster_shift_types</code>.
+     */
+    public static final RosterShiftTypes ROSTER_SHIFT_TYPES = RosterShiftTypes.ROSTER_SHIFT_TYPES;
+
+    /**
      * The table <code>public.rosters</code>.
      */
     public static final Rosters ROSTERS = Rosters.ROSTERS;
@@ -53,4 +61,14 @@ public class Tables {
      * The table <code>public.services</code>.
      */
     public static final Services SERVICES = Services.SERVICES;
+
+    /**
+     * The table <code>public.shift_staffing</code>.
+     */
+    public static final ShiftStaffing SHIFT_STAFFING = ShiftStaffing.SHIFT_STAFFING;
+
+    /**
+     * The table <code>public.shift_types</code>.
+     */
+    public static final ShiftTypes SHIFT_TYPES = ShiftTypes.SHIFT_TYPES;
 }

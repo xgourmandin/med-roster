@@ -1,0 +1,279 @@
+domain: shift
+rules:
+  - id: R-SHIFT-001
+    statement: The shift types agents may work, and the number of agents required on each shift, are configured per service, as part of defining the service.
+    kind: invariant
+    decision:
+      shift_config_scope: service
+    examples:
+      - given: { services: [{ code: CARDIO, shift_types: [jour_12h, nuit_12h] }, { code: PEDIA, shift_types: [matin, soir, nuit] }] }
+        when: the services are saved
+        then: { allowed: true }
+    source: { type: ticket, ref: "Xavier's request in the MedRoster project thread, 2026-12-16 (when defining a hospital service, configure the shift types and the number of agents required)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-002
+    statement: The staffing requirement is a number of agents set for each shift type of the service and each corps (infirmiers, aides_soignants).
+    kind: invariant
+    decision:
+      staffing_requirement_scope: per_shift_type_per_corps
+    examples:
+      - given: { service: { shift_types: [jour_12h, nuit_12h] }, staffing: { jour_12h: { infirmiers: 4, aides_soignants: 4 }, nuit_12h: { infirmiers: 3, aides_soignants: 3 } } }
+        when: the admin saves the service
+        then: { saved: true, staffing: { jour_12h: { infirmiers: 4, aides_soignants: 4 }, nuit_12h: { infirmiers: 3, aides_soignants: 3 } } }
+    source: { type: ticket, ref: "Xavier's request in the MedRoster project thread, 2026-12-16 (12 h shifts: 4 nurses and 4 nursing assistants on day shift, 3 each on night shift)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-003
+    statement: A shift type records a full name, a short code shown on the planning, a colour, a start time and an end time.
+    kind: invariant
+    decision:
+      shift_type_fields: [name, code, color, start_time, end_time]
+    examples:
+      - given: { shift_type: { name: "Jour 12 h", code: J12, color: "#FFD54F", start_time: "07:00", end_time: "19:00" } }
+        when: the shift type is saved
+        then: { saved_fields_include: [name, code, color, start_time, end_time] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answer 2)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-014
+    statement: When a shift type is saved, its name, code, start time and end time are mandatory; when the colour is left empty, a random colour not already used by another shift type of the service is picked.
+    kind: invariant
+    decision:
+      shift_type_mandatory_fields: [name, code, start_time, end_time]
+      shift_type_color_when_empty: random_unused_in_service
+    examples:
+      - given: { shift_type: { name: "Jour 12 h", start_time: "07:00", end_time: "19:00" } }
+        when: the shift type is saved
+        then: { allowed: false }
+      - given: { service: { shift_types: [{ code: J12, color: "#FFD54F" }] }, new_shift_type: { name: "Nuit 12 h", code: N12, start_time: "19:00", end_time: "07:00" } }
+        when: the new shift type is saved
+        then: { saved: true, color_set: true, color_not_in: ["#FFD54F"] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:10 (F-003 follow-up answer 1; 'not used already' read as within the service)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-015
+    statement: Shift type name and code uniqueness (R-SHIFT-004) ignores letter case.
+    kind: invariant
+    decision:
+      shift_type_uniqueness_case_sensitive: false
+    examples:
+      - given: { service: CARDIO, existing_shift_types: [{ name: "Jour 12 h", code: J12 }], new_shift_type: { name: "Jour long", code: j12 } }
+        when: the new shift type is saved
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:10 (F-003 follow-up answer 2)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-016
+    statement: A shift type with more than half of its hours inside the service's night period is a night shift; any other shift type, including one that only partly overlaps the night period, is a day shift and is not refused.
+    kind: invariant
+    decision:
+      shift_type_night_classification: night_if_more_than_half_in_night_period
+      shift_type_partial_night_overlap: day_shift_allowed
+    examples:
+      - given: { service: { night_period: "21:00-06:00" }, shift_type: { code: N12, start_time: "19:00", end_time: "07:00" } }
+        when: the shift type is saved
+        then: { kind: night }
+      - given: { service: { night_period: "21:00-06:00" }, shift_type: { code: N8, start_time: "22:00", end_time: "06:00" } }
+        when: the shift type is saved
+        then: { kind: night }
+      - given: { service: { night_period: "21:00-06:00" }, shift_type: { code: S8, start_time: "14:00", end_time: "22:00" } }
+        when: the shift type is saved
+        then: { kind: day, allowed: true }
+      - given: { service: { night_period: "21:00-06:00" }, shift_type: { code: M, start_time: "07:00", end_time: "14:00" } }
+        when: the shift type is saved
+        then: { kind: day }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:10 and 16:13 (night shifts aligned with the night period; partial overlap not refused; 8 h: the late shift is night, the two others day; 12 h: one shift covers the night). 'More than half' is Claude's reading of these examples." }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-017
+    statement: A day-team agent may also work night shifts; being on the day team is a preference, not a guarantee.
+    kind: invariant
+    decision:
+      day_team_agent_shifts: any_shift_day_preferred
+    examples:
+      - given: { agent: { team: jour }, shift_type: { code: N12, kind: night } }
+        when: the agent is checked for the shift
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:10 (F-003 follow-up answer 4)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-018
+    statement: Public holidays get no staffing of their own; only weekends can have a different staffing requirement.
+    kind: invariant
+    decision:
+      staffing_requirement_public_holidays: no_specific_requirement
+    examples:
+      - given: { date: 2027-07-14, weekday: wednesday, staffing: { J12: { weekday: { infirmiers: 4 }, weekend: { infirmiers: 3 } } } }
+        when: the staffing requirement for the day is read
+        then: { J12: { infirmiers: 4, aides_soignants: 0 } }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:10 (F-003 follow-up answer 5)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-004
+    statement: A shift type's name and its code are each unique within its service.
+    kind: invariant
+    decision:
+      shift_type_unique_fields: [name, code]
+      shift_type_uniqueness_scope: service
+    examples:
+      - given: { service: CARDIO, existing_shift_types: [{ name: "Jour 12 h", code: J12 }], new_shift_type: { name: "Jour long", code: J12 } }
+        when: the new shift type is saved
+        then: { allowed: false }
+      - given: { services: [{ code: CARDIO, shift_types: [{ name: "Jour 12 h", code: J12 }] }, { code: PEDIA, shift_types: [{ name: "Jour 12 h", code: J12 }] }] }
+        when: the services are saved
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answer 2: name and code must be unique; scope per service is Claude's reading)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-005
+    statement: The shift types of a service cannot overlap in time; a shift may end the day after it starts (crossing midnight).
+    kind: invariant
+    decision:
+      shift_type_overlap_allowed: false
+      shift_type_crosses_midnight: allowed
+    examples:
+      - given: { service: { shift_types: [{ code: J12, start_time: "07:00", end_time: "19:00" }, { code: N12, start_time: "19:00", end_time: "07:00" }] } }
+        when: the service's shift types are saved
+        then: { allowed: true }
+      - given: { service: { shift_types: [{ code: J12, start_time: "07:00", end_time: "19:00" }, { code: JC, start_time: "09:00", end_time: "17:00" }] } }
+        when: the service's shift types are saved
+        then: { allowed: false }
+      - given: { service: { shift_types: [{ code: J12, start_time: "07:00", end_time: "19:00" }, { code: N, start_time: "18:00", end_time: "06:00" }] } }
+        when: the service's shift types are saved
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answers 2, 3 and 7)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-006
+    statement: A shift type is a single continuous period; it cannot be split into several work periods.
+    kind: invariant
+    decision:
+      shift_type_split_periods: false
+    examples:
+      - given: { shift_type: { code: CP, periods: [{ start_time: "07:00", end_time: "12:00" }, { start_time: "16:00", end_time: "20:00" }] } }
+        when: the shift type is saved
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answer 5: not now)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-007
+    statement: Whether a shift type is a day or a night shift is worked out from the service's night period, not chosen by hand.
+    kind: invariant
+    decision:
+      shift_type_day_or_night: derived_from_service_night_period
+    examples:
+      - given: { service: { night_period: "21:00-06:00" }, shift_type: { code: N12, start_time: "19:00", end_time: "07:00" } }
+        when: the shift type is saved
+        then: { kind: night }
+      - given: { service: { night_period: "21:00-06:00" }, shift_type: { code: M, start_time: "07:00", end_time: "14:00" } }
+        when: the shift type is saved
+        then: { kind: day }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answer 4: worked out)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-008
+    statement: A shift type is checked against the daily limits when it is saved, using its day or night kind and the service's continuity derogation; a shift type that breaks them is refused.
+    kind: invariant
+    decision:
+      shift_type_max_duration: checked_at_save_against_daily_limits
+    examples:
+      - given: { service: { night_period: "21:00-06:00", continuity_derogation: true }, shift_type: { code: J12, start_time: "07:00", end_time: "19:00" } }
+        when: the shift type is saved
+        then: { allowed: true }
+      - given: { service: { night_period: "21:00-06:00", continuity_derogation: false }, shift_type: { code: J12, start_time: "07:00", end_time: "19:00" } }
+        when: the shift type is saved
+        then: { allowed: false }
+      - given: { service: { night_period: "21:00-06:00", continuity_derogation: true }, shift_type: { code: J13, start_time: "07:00", end_time: "20:00" } }
+        when: the shift type is saved
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answer 6: yes checked); limits from R-DAILY-001/002/003" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-009
+    statement: A service can have no shift type while it is being configured.
+    kind: invariant
+    decision:
+      shift_types_per_service_min: 0
+    examples:
+      - given: { service: { code: CARDIO, shift_types: [] } }
+        when: the service is saved
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answer 8: a service can have no shifts, for configuration flexibility; one is needed only to compute a roster)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-010
+    statement: An agent of the night team (night only) can only work the service's night shifts.
+    kind: invariant
+    decision:
+      shift_type_eligibility_scope: by_agent_team
+      night_team_agent_shifts: night_shifts_only
+    examples:
+      - given: { agent: { team: nuit }, shift_type: { code: N12, kind: night } }
+        when: the agent is checked for the shift
+        then: { allowed: true }
+      - given: { agent: { team: nuit }, shift_type: { code: J12, kind: day } }
+        when: the agent is checked for the shift
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answer 9)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-011
+    statement: The staffing requirement is the exact number of agents of each corps the final roster must put on each shift; 0 is allowed, and a number left empty is 0.
+    kind: invariant
+    decision:
+      staffing_requirement_meaning: exact_target_in_final_roster
+      staffing_requirement_min_value: 0
+      staffing_requirement_when_empty: 0
+    examples:
+      - given: { staffing: { N12: { infirmiers: 3 } } }
+        when: the service is saved
+        then: { staffing: { N12: { infirmiers: 3, aides_soignants: 0 } } }
+      - given: { staffing: { N12: { infirmiers: -1, aides_soignants: 3 } } }
+        when: the service is saved
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answers 10 and 11; negative numbers refused is Claude's reading)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-012
+    statement: The staffing requirement is set separately for weekdays and for weekends.
+    kind: invariant
+    decision:
+      staffing_requirement_varies_by_day: weekday_or_weekend
+    examples:
+      - given: { staffing: { J12: { weekday: { infirmiers: 4, aides_soignants: 4 }, weekend: { infirmiers: 3, aides_soignants: 2 } } } }
+        when: the service is saved
+        then: { saved: true, staffing: { J12: { weekday: { infirmiers: 4, aides_soignants: 4 }, weekend: { infirmiers: 3, aides_soignants: 2 } } } }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answer 12: can change during the weekend)" }
+    status: approved
+    approved_by: [xgourmandin]
+
+  - id: R-SHIFT-013
+    statement: Changing or deleting a service's shift types or staffing does not change rosters already computed, which keep the shifts they were computed with; the change applies from the next roster computed for the service.
+    kind: invariant
+    decision:
+      shift_config_change_applies_to: rosters_computed_after_change
+      shift_type_deletion_when_used: allowed_existing_rosters_unchanged
+    examples:
+      - given: { service: CARDIO, computed_roster: { month: 2027-01, shifts: [J12, N12] } }
+        when: the cadre deletes shift type N12 and the February roster is computed
+        then: { roster_2027_01_shifts: [J12, N12], roster_2027_02_shifts: [J12] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-16 16:06 (F-003 answers 13 and 14)" }
+    status: approved
+    approved_by: [xgourmandin]

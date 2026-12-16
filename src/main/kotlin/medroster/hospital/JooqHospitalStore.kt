@@ -4,13 +4,23 @@ import medroster.db.Tables.AGENTS
 import medroster.db.Tables.APP_USERS
 import medroster.db.Tables.HOSPITAL_CONFIGURATION
 import medroster.db.Tables.ROSTER_AGENTS
+import medroster.db.Tables.ROSTER_SHIFT_TYPES
 import medroster.db.Tables.ROSTERS
 import medroster.db.Tables.SERVICES
 import medroster.db.Tables.SERVICE_CADRES
+import medroster.db.Tables.SHIFT_STAFFING
+import medroster.db.Tables.SHIFT_TYPES
 import medroster.db.tables.records.AgentsRecord
 import medroster.db.tables.records.RostersRecord
 import medroster.db.tables.records.ServicesRecord
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
+import org.jooq.JSONB
 import org.jooq.SQLDialect
 import org.jooq.impl.DSL
 import java.time.YearMonth
@@ -214,23 +224,101 @@ class JooqHospitalStore(dataSource: DataSource) : HospitalStore {
         db.insertInto(AGENTS).set(record).onConflict(AGENTS.ID).doUpdate().set(record).execute()
     }
 
-    private fun RostersRecord.toRoster(agentIds: Set<String>) = Roster(
+    // --- Shift types (F-003) ---------------------------------------------------
+
+    // @rule R-SHIFT-001
+    // @rule R-SHIFT-002
+    // @rule R-SHIFT-012
+    override fun shiftTypesOfService(serviceId: String): List<ShiftType> {
+        val service = uuid(serviceId) ?: return emptyList()
+        val rows = db.selectFrom(SHIFT_TYPES).where(SHIFT_TYPES.SERVICE_ID.eq(service)).orderBy(SHIFT_TYPES.POSITION).fetch()
+        val staffing = db.selectFrom(SHIFT_STAFFING).where(SHIFT_STAFFING.SHIFT_TYPE_ID.`in`(rows.map { it.id })).fetch()
+            .groupBy { it.shiftTypeId }
+        return rows.map { row ->
+            val numbers = staffing[row.id].orEmpty()
+            ShiftType(
+                id = row.id.toString(),
+                name = row.name,
+                code = row.code,
+                color = row.color,
+                times = ShiftTimes(row.startMinute, row.endMinute),
+                staffing = Staffing(
+                    DayKind.entries.associateWith { day ->
+                        AgentRules.CORPS.associateWith { corps ->
+                            numbers.firstOrNull { it.dayKind == day.code && it.corps == corps }?.required ?: 0
+                        }
+                    },
+                ),
+            )
+        }
+    }
+
+    // @rule R-SHIFT-001
+    // @rule R-SHIFT-013 rosters keep their own copy, so replacing does not change them
+    override fun replaceShiftTypes(serviceId: String, shiftTypes: List<ShiftType>) = transaction {
+        val service = UUID.fromString(serviceId)
+        db.deleteFrom(SHIFT_TYPES).where(SHIFT_TYPES.SERVICE_ID.eq(service)).execute()
+        shiftTypes.forEachIndexed { i, t ->
+            val shiftTypeId = UUID.fromString(t.id)
+            db.newRecord(SHIFT_TYPES).apply {
+                id = shiftTypeId
+                this.serviceId = service
+                position = i
+                name = t.name
+                code = t.code
+                color = t.color
+                startMinute = t.times.startMinute
+                endMinute = t.times.endMinute
+            }.insert()
+            val numbers = t.staffing.byDay.flatMap { (day, byCorps) ->
+                byCorps.map { (corps, n) ->
+                    db.newRecord(SHIFT_STAFFING).apply {
+                        this.shiftTypeId = shiftTypeId
+                        dayKind = day.code
+                        this.corps = corps
+                        required = n
+                    }
+                }
+            }
+            if (numbers.isNotEmpty()) db.batchInsert(numbers).execute()
+        }
+    }
+
+    private fun staffingJson(staffing: Staffing): JSONB = JSONB.valueOf(
+        JsonObject(staffing.byDay.entries.associate { (day, byCorps) -> day.code to JsonObject(byCorps.mapValues { JsonPrimitive(it.value) }) }).toString(),
+    )
+
+    private fun staffingOf(json: JSONB): Staffing = Staffing(
+        Json.parseToJsonElement(json.data()).jsonObject.entries.associate { (day, byCorps) ->
+            (DayKind.fromCode(day) ?: error("bad day kind $day")) to byCorps.jsonObject.mapValues { it.value.jsonPrimitive.int }
+        },
+    )
+
+    private fun RostersRecord.toRoster(agentIds: Set<String>, shiftTypes: List<ShiftType>) = Roster(
         id = id.toString(),
         serviceId = serviceId.toString(),
         period = YearMonth.from(period),
         nightPeriod = NightPeriod.parse(nightPeriod) ?: error("bad night period $nightPeriod"),
         agentIds = agentIds,
+        shiftTypes = shiftTypes,
     )
 
     override fun rostersOfService(serviceId: String): List<Roster> {
         val rows = db.selectFrom(ROSTERS).where(ROSTERS.SERVICE_ID.eq(UUID.fromString(serviceId))).orderBy(ROSTERS.PERIOD).fetch()
-        val agents = db.selectFrom(ROSTER_AGENTS).where(ROSTER_AGENTS.ROSTER_ID.`in`(rows.map { it.id })).fetch()
+        val ids = rows.map { it.id }
+        val agents = db.selectFrom(ROSTER_AGENTS).where(ROSTER_AGENTS.ROSTER_ID.`in`(ids)).fetch()
             .groupBy({ it.rosterId }, { it.agentId.toString() })
-        return rows.map { it.toRoster(agents[it.id].orEmpty().toSet()) }
+        val shiftTypes = db.selectFrom(ROSTER_SHIFT_TYPES).where(ROSTER_SHIFT_TYPES.ROSTER_ID.`in`(ids))
+            .orderBy(ROSTER_SHIFT_TYPES.POSITION).fetch()
+            .groupBy({ it.rosterId }, {
+                ShiftType(it.shiftTypeId.toString(), it.name, it.code, it.color, ShiftTimes(it.startMinute, it.endMinute), staffingOf(it.staffing))
+            })
+        return rows.map { it.toRoster(agents[it.id].orEmpty().toSet(), shiftTypes[it.id].orEmpty()) }
     }
 
     // @rule R-SERVICE-007 a roster keeps the night period it was computed with
     // @rule R-AGENT-008 and the agents it was computed with
+    // @rule R-SHIFT-013 and the shift types it was computed with
     override fun insertRoster(roster: Roster) = transaction {
         val rosterId = UUID.fromString(roster.id)
         db.newRecord(ROSTERS).apply {
@@ -241,6 +329,23 @@ class JooqHospitalStore(dataSource: DataSource) : HospitalStore {
         }.insert()
         if (roster.agentIds.isNotEmpty()) {
             db.batchInsert(roster.agentIds.map { a -> db.newRecord(ROSTER_AGENTS).apply { this.rosterId = rosterId; agentId = UUID.fromString(a) } }).execute()
+        }
+        if (roster.shiftTypes.isNotEmpty()) {
+            db.batchInsert(
+                roster.shiftTypes.mapIndexed { i, t ->
+                    db.newRecord(ROSTER_SHIFT_TYPES).apply {
+                        this.rosterId = rosterId
+                        position = i
+                        shiftTypeId = UUID.fromString(t.id)
+                        name = t.name
+                        code = t.code
+                        color = t.color
+                        startMinute = t.times.startMinute
+                        endMinute = t.times.endMinute
+                        staffing = staffingJson(t.staffing)
+                    }
+                },
+            ).execute()
         }
     }
 

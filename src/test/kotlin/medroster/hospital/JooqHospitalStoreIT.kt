@@ -207,6 +207,30 @@ class JooqHospitalStoreIT {
     }
 
     @Test
+    fun `shift types, their staffing and a roster's copy round-trip`() {
+        val service = create("Maternite", ServiceDraft(continuityDerogation = true, comiteSocialOpinion = FormalRecord(LocalDate.of(2026, 5, 1), "CSE-9")))
+        val shifts = ServiceShifts(store)
+        val cadre = store.user(cadreId.toString())!!
+        val saved = done(
+            shifts.saveShiftTypes(
+                cadre,
+                service.id,
+                listOf(
+                    ShiftTypeDraft(name = "Jour", code = "J12", color = "#FFD54F", periods = listOf(ShiftTimes(7 * 60, 19 * 60)),
+                        staffing = StaffingDraft(mapOf(DayKind.WEEKDAY to mapOf("infirmiers" to 4, "aides_soignants" to 4), DayKind.WEEKEND to mapOf("infirmiers" to 3)))),
+                    ShiftTypeDraft(name = "Nuit", code = "N12", periods = listOf(ShiftTimes(19 * 60, 7 * 60))),
+                ),
+            ),
+        )
+        assertEquals(saved, store.shiftTypesOfService(service.id))
+
+        val roster = hospital.recordComputedRoster(service.id, YearMonth.of(2027, 1))!!
+        done(shifts.deleteShiftType(cadre, service.id, saved.last().id))
+        assertEquals(listOf(saved.first()), store.shiftTypesOfService(service.id))
+        assertEquals(saved, store.rostersOfService(service.id).single { it.id == roster.id }.shiftTypes)
+    }
+
+    @Test
     fun `hospital configuration round-trips`() {
         val wanted = store.hospitalConfiguration().copy(artL5Establishment = false, category = EstablishmentCategory.entries.last())
         store.saveHospitalConfiguration(wanted)

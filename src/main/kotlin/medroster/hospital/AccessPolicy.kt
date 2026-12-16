@@ -52,6 +52,18 @@ object AccessPolicy {
         Role.AGENT -> false
     }
 
+    /**
+     * Admins configure the shift types and staffing of any service; a cadre de
+     * santé those of the services they are responsible for. These are not the
+     * service details reserved to admins.
+     */
+    // @rule R-ACCESS-008
+    fun canConfigureShifts(user: User, service: Service): Boolean = when (user.role) {
+        Role.ADMIN -> true
+        Role.CADRE_DE_SANTE -> user.id in service.cadreIds
+        Role.AGENT -> false
+    }
+
     /** Only admins move an agent straight from one service to another. */
     // @rule R-AGENT-009
     fun canTransferAgents(user: User): Boolean = user.role == Role.ADMIN

@@ -26,6 +26,11 @@ interface HospitalStore {
     fun agentsOfService(serviceId: String): List<Agent>
     fun saveAgent(agent: Agent)
 
+    /** The service's shift types, in the order they were saved. */
+    fun shiftTypesOfService(serviceId: String): List<ShiftType>
+    /** Replaces all the service's shift types (and their staffing) with [shiftTypes]. */
+    fun replaceShiftTypes(serviceId: String, shiftTypes: List<ShiftType>)
+
     fun rostersOfService(serviceId: String): List<Roster>
     fun insertRoster(roster: Roster)
     fun deleteRosters(ids: Collection<String>)
@@ -38,6 +43,7 @@ class InMemoryHospitalStore : HospitalStore {
     private val services = LinkedHashMap<String, Service>()
     private val agents = LinkedHashMap<String, Agent>()
     private val rosters = LinkedHashMap<String, Roster>()
+    private val shiftTypes = LinkedHashMap<String, List<ShiftType>>()
 
     fun addUser(user: User) {
         users[user.id] = user
@@ -64,6 +70,7 @@ class InMemoryHospitalStore : HospitalStore {
     }
     override fun deleteService(id: String) {
         services.remove(id)
+        shiftTypes.remove(id)
     }
 
     override fun agents(): List<Agent> = agents.values.toList()
@@ -71,6 +78,11 @@ class InMemoryHospitalStore : HospitalStore {
     override fun agentsOfService(serviceId: String): List<Agent> = agents.values.filter { it.serviceId == serviceId }
     override fun saveAgent(agent: Agent) {
         agents[agent.id] = agent
+    }
+
+    override fun shiftTypesOfService(serviceId: String): List<ShiftType> = shiftTypes[serviceId].orEmpty()
+    override fun replaceShiftTypes(serviceId: String, shiftTypes: List<ShiftType>) {
+        this.shiftTypes[serviceId] = shiftTypes.toList()
     }
 
     override fun rostersOfService(serviceId: String): List<Roster> = rosters.values.filter { it.serviceId == serviceId }

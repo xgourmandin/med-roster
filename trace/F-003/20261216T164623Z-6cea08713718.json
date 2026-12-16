@@ -1,0 +1,584 @@
+{
+  "schema": 1,
+  "feature": "F-003",
+  "intent": "When defining a hospital service, let admins and the service's cadres de santé configure the shift types the service's agents may work, and the number of agents of each corps required on each shift to cover the service's needs.",
+  "contexts": [
+    "fph_agent"
+  ],
+  "spec_hash": "8559da952275bc8627f3746f9ad19173bc33842bdf379aa1cfedcb071d507e36",
+  "recorded_at": "2026-12-16T16:46:23Z",
+  "parent_commit": "a0b1ba638d6c31999ee0ff6c9bc4a01996060b7f",
+  "ok": true,
+  "rules": [
+    {
+      "id": "R-ACCESS-001",
+      "kind": "invariant",
+      "fingerprint": "83212468d42a5536",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:6",
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:47",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:109",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:55",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:71"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:14",
+          "name": "R-ACCESS-001 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-003.feature:26",
+          "name": "R-ACCESS-001 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-ACCESS-002",
+      "kind": "invariant",
+      "fingerprint": "f6d3dda9e49f98ef",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:36",
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:48",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:33",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:110"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:40",
+          "name": "R-ACCESS-002 examples 1, 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-ACCESS-003",
+      "kind": "invariant",
+      "fingerprint": "e6573edc2a97b96e",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:7",
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:26",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:48",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:72"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:57",
+          "name": "R-ACCESS-003 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-003.feature:71",
+          "name": "R-ACCESS-003 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-003.feature:85",
+          "name": "R-ACCESS-003 example 3 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-ACCESS-008",
+      "kind": "invariant",
+      "fingerprint": "c96809a2454bc160",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:60",
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:10",
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:18"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:100",
+          "name": "R-ACCESS-008 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-003.feature:113",
+          "name": "R-ACCESS-008 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-011",
+      "kind": "invariant",
+      "fingerprint": "74ee21fa87a05d19",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:22",
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:49",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:216"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:128",
+          "name": "R-AGENT-011 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-003.feature:141",
+          "name": "R-AGENT-011 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SERVICE-002",
+      "kind": "invariant",
+      "fingerprint": "68510d9e634354e1",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Model.kt:88",
+        "src/main/kotlin/medroster/hospital/Model.kt:187"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:156",
+          "name": "R-SERVICE-002 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SERVICE-010",
+      "kind": "invariant",
+      "fingerprint": "de885c864c027806",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Model.kt:89",
+        "src/main/kotlin/medroster/hospital/Model.kt:188"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:171",
+          "name": "R-SERVICE-010 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-001",
+      "kind": "invariant",
+      "fingerprint": "a0538e7cd15834ee",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:229",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:256",
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:41",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:67"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:186",
+          "name": "R-SHIFT-001 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-002",
+      "kind": "invariant",
+      "fingerprint": "4066d789fe48b938",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:230",
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:75",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:34",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:211"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:200",
+          "name": "R-SHIFT-002 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-003",
+      "kind": "invariant",
+      "fingerprint": "536f14897d697ce6",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Shifts.kt:56",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:68",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:79"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:216",
+          "name": "R-SHIFT-003 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-004",
+      "kind": "invariant",
+      "fingerprint": "f2b1b1c919b5f998",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Shifts.kt:165"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:230",
+          "name": "R-SHIFT-004 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-003.feature:244",
+          "name": "R-SHIFT-004 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-005",
+      "kind": "invariant",
+      "fingerprint": "aa4b28f81a504729",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Shifts.kt:172",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:196"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:258",
+          "name": "R-SHIFT-005 examples 1, 2, 3 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-006",
+      "kind": "invariant",
+      "fingerprint": "62e01578dcca957f",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Shifts.kt:69",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:150"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:274",
+          "name": "R-SHIFT-006 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-007",
+      "kind": "invariant",
+      "fingerprint": "c5c44ecf1edca46e",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:26",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:8",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:121"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:288",
+          "name": "R-SHIFT-007 examples 1, 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-008",
+      "kind": "invariant",
+      "fingerprint": "545f1681786d895c",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Shifts.kt:131",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:158"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:304",
+          "name": "R-SHIFT-008 examples 1, 2, 3 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-009",
+      "kind": "invariant",
+      "fingerprint": "0deabbc2ec5310b2",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:42"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:321",
+          "name": "R-SHIFT-009 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-010",
+      "kind": "invariant",
+      "fingerprint": "035044270dea026a",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:104",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:139"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:335",
+          "name": "R-SHIFT-010 examples 1, 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-011",
+      "kind": "invariant",
+      "fingerprint": "1b8937a0eaa49203",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Shifts.kt:35",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:212"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:351",
+          "name": "R-SHIFT-011 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-003.feature:363",
+          "name": "R-SHIFT-011 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-012",
+      "kind": "invariant",
+      "fingerprint": "9a5a427dda6be728",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:231",
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:98",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:15",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:36",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:213"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:377",
+          "name": "R-SHIFT-012 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-013",
+      "kind": "invariant",
+      "fingerprint": "0d0a60f1cc0c8dc3",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:150",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:156",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:257",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:321",
+        "src/main/kotlin/medroster/hospital/Model.kt:226",
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:43",
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:80"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:392",
+          "name": "R-SHIFT-013 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-014",
+      "kind": "invariant",
+      "fingerprint": "ca7f449dcfe2cbb0",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Shifts.kt:152",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:185"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:408",
+          "name": "R-SHIFT-014 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-003.feature:420",
+          "name": "R-SHIFT-014 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-015",
+      "kind": "invariant",
+      "fingerprint": "4d5fa30a26fcb063",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Shifts.kt:166"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:437",
+          "name": "R-SHIFT-015 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-016",
+      "kind": "invariant",
+      "fingerprint": "0d6fd736408ac44e",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:27",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:122"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:453",
+          "name": "R-SHIFT-016 examples 1, 2, 4 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-003.feature:468",
+          "name": "R-SHIFT-016 example 3 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-017",
+      "kind": "invariant",
+      "fingerprint": "e727086442b2208e",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:105",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:140"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:484",
+          "name": "R-SHIFT-017 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-018",
+      "kind": "invariant",
+      "fingerprint": "1219b7a666a0b54f",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:99",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:16",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:24",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:40"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-003.feature:499",
+          "name": "R-SHIFT-018 example 1 in fph_agent"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "result": "passed",
+    "commands": [
+      {
+        "command": "mise exec -- ./gradlew test --console=plain",
+        "result": "passed",
+        "exit_code": 0
+      }
+    ]
+  },
+  "verdicts": [
+    {
+      "rule": "R-ACCESS-001",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AccessPolicy.kt:47 - admin allowed on every service, incl. canConfigureShifts ADMIN -> true; property tests/TaiAdapter.kt:1475"
+    },
+    {
+      "rule": "R-ACCESS-002",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AccessPolicy.kt:36 - cadre manages agents of own service only; unchanged by the diff"
+    },
+    {
+      "rule": "R-ACCESS-003",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:48 - service details stay admin-only; shift config uses separate canConfigureShifts"
+    },
+    {
+      "rule": "R-ACCESS-008",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceShifts.kt:11 - every shift use case gated by AccessPolicy.canConfigureShifts (admin any, cadre own services); RLS in migration"
+    },
+    {
+      "rule": "R-AGENT-011",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentRules.kt:49 - fixed corps list; staffing corps also limited at Shifts.kt:217"
+    },
+    {
+      "rule": "R-SERVICE-002",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Model.kt:187 - team on the agent; unchanged"
+    },
+    {
+      "rule": "R-SERVICE-010",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Model.kt:188 - work pattern on the agent; unchanged"
+    },
+    {
+      "rule": "R-SHIFT-001",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceShifts.kt:44 - shift types saved and read per service"
+    },
+    {
+      "rule": "R-SHIFT-002",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:214 - a number per shift type and corps"
+    },
+    {
+      "rule": "R-SHIFT-003",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:70 - ShiftType records name, code, color, start and end time"
+    },
+    {
+      "rule": "R-SHIFT-004",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:167 - name and code unique within the service's shift types"
+    },
+    {
+      "rule": "R-SHIFT-005",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:197 - overlap check across midnight; overlapping set refused"
+    },
+    {
+      "rule": "R-SHIFT-006",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:151 - more than one period refused (split_shift)"
+    },
+    {
+      "rule": "R-SHIFT-007",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:123 - kind derived from the service night period, never input"
+    },
+    {
+      "rule": "R-SHIFT-008",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:159 - duration checked at save against kind and continuity derogation (limits taken from R-DAILY-001..003, outside the pack)"
+    },
+    {
+      "rule": "R-SHIFT-009",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceShifts.kt:44 - empty list of shift types accepted"
+    },
+    {
+      "rule": "R-SHIFT-010",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:141 - night-team agent may only work night shifts"
+    },
+    {
+      "rule": "R-SHIFT-011",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:218 - negative refused, empty becomes 0 (no roster builder consumes the exact target yet)"
+    },
+    {
+      "rule": "R-SHIFT-012",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:17 - staffing kept separately for weekday and weekend"
+    },
+    {
+      "rule": "R-SHIFT-013",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:149 - computed roster stores its own copy of the shift types; later changes apply to next roster only"
+    },
+    {
+      "rule": "R-SHIFT-014",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:153 - name, code, times mandatory; empty colour gets a random colour unused in the service (line 189)"
+    },
+    {
+      "rule": "R-SHIFT-015",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:167 - uniqueness compared in lowercase; DB indexes on lower()"
+    },
+    {
+      "rule": "R-SHIFT-016",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:124 - night only when more than half the minutes are in the night period, else day and not refused"
+    },
+    {
+      "rule": "R-SHIFT-017",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:141 - day-team agent may work any shift"
+    },
+    {
+      "rule": "R-SHIFT-018",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Shifts.kt:25 - a date maps only to weekday/weekend, public holidays get no staffing of their own"
+    }
+  ]
+}

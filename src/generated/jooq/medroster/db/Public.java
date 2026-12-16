@@ -11,9 +11,12 @@ import medroster.db.tables.Agents;
 import medroster.db.tables.AppUsers;
 import medroster.db.tables.HospitalConfiguration;
 import medroster.db.tables.RosterAgents;
+import medroster.db.tables.RosterShiftTypes;
 import medroster.db.tables.Rosters;
 import medroster.db.tables.ServiceCadres;
 import medroster.db.tables.Services;
+import medroster.db.tables.ShiftStaffing;
+import medroster.db.tables.ShiftTypes;
 
 import org.jooq.Catalog;
 import org.jooq.Table;
@@ -55,6 +58,11 @@ public class Public extends SchemaImpl {
     public final RosterAgents ROSTER_AGENTS = RosterAgents.ROSTER_AGENTS;
 
     /**
+     * The table <code>public.roster_shift_types</code>.
+     */
+    public final RosterShiftTypes ROSTER_SHIFT_TYPES = RosterShiftTypes.ROSTER_SHIFT_TYPES;
+
+    /**
      * The table <code>public.rosters</code>.
      */
     public final Rosters ROSTERS = Rosters.ROSTERS;
@@ -68,6 +76,16 @@ public class Public extends SchemaImpl {
      * The table <code>public.services</code>.
      */
     public final Services SERVICES = Services.SERVICES;
+
+    /**
+     * The table <code>public.shift_staffing</code>.
+     */
+    public final ShiftStaffing SHIFT_STAFFING = ShiftStaffing.SHIFT_STAFFING;
+
+    /**
+     * The table <code>public.shift_types</code>.
+     */
+    public final ShiftTypes SHIFT_TYPES = ShiftTypes.SHIFT_TYPES;
 
     /**
      * No further instances allowed
@@ -89,9 +107,12 @@ public class Public extends SchemaImpl {
             AppUsers.APP_USERS,
             HospitalConfiguration.HOSPITAL_CONFIGURATION,
             RosterAgents.ROSTER_AGENTS,
+            RosterShiftTypes.ROSTER_SHIFT_TYPES,
             Rosters.ROSTERS,
             ServiceCadres.SERVICE_CADRES,
-            Services.SERVICES
+            Services.SERVICES,
+            ShiftStaffing.SHIFT_STAFFING,
+            ShiftTypes.SHIFT_TYPES
         );
     }
 }

@@ -1,0 +1,76 @@
+feature:
+  id: F-003
+  intent: When defining a hospital service, let admins and the service's cadres de santé configure the shift types the service's agents may work, and the number of agents of each corps required on each shift to cover the service's needs.
+  # Only the base context is listed: this is service configuration, done the
+  # same way whatever the agents' situation. The daily limits of the agent
+  # contexts are applied through R-SHIFT-008, using the shift's day/night kind
+  # and the service's continuity derogation.
+  contexts:
+    - fph_agent
+  decision_points:
+    # who may configure, and where
+    - hospital_configuration_role
+    - admin_scope
+    - service_details_edit_roles
+    - cadre_de_sante_scope
+    - shift_config_roles
+    - shift_config_scope
+    # what a shift type is
+    - shift_type_fields
+    - shift_type_mandatory_fields
+    - shift_type_color_when_empty
+    - shift_type_unique_fields
+    - shift_type_uniqueness_scope
+    - shift_type_uniqueness_case_sensitive
+    - shift_type_crosses_midnight
+    - shift_type_day_or_night
+    - shift_type_night_classification
+    - shift_type_partial_night_overlap
+    - shift_type_split_periods
+    - shift_type_max_duration
+    - shift_type_overlap_allowed
+    - shift_types_per_service_min
+    # which agents may work which shift
+    - shift_type_eligibility_scope
+    - night_team_agent_shifts
+    - day_team_agent_shifts
+    - team_scope
+    - work_pattern_scope
+    # staffing requirement
+    - staffing_requirement_scope
+    - agent_corps_values
+    - staffing_requirement_meaning
+    - staffing_requirement_min_value
+    - staffing_requirement_when_empty
+    - staffing_requirement_varies_by_day
+    - staffing_requirement_public_holidays
+    # changes
+    - shift_config_change_applies_to
+    - shift_type_deletion_when_used
+  rules:
+    - R-ACCESS-001
+    - R-ACCESS-002
+    - R-ACCESS-003
+    - R-SERVICE-002
+    - R-SERVICE-010
+    - R-AGENT-011
+    - R-ACCESS-008
+    - R-SHIFT-001
+    - R-SHIFT-002
+    - R-SHIFT-003
+    - R-SHIFT-004
+    - R-SHIFT-005
+    - R-SHIFT-006
+    - R-SHIFT-007
+    - R-SHIFT-008
+    - R-SHIFT-009
+    - R-SHIFT-010
+    - R-SHIFT-011
+    - R-SHIFT-012
+    - R-SHIFT-013
+    - R-SHIFT-014
+    - R-SHIFT-015
+    - R-SHIFT-016
+    - R-SHIFT-017
+    - R-SHIFT-018
+  open_questions: []

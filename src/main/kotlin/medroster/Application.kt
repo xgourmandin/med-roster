@@ -24,11 +24,13 @@ import medroster.api.ErrorDto
 import medroster.api.SupabaseAgentAccounts
 import medroster.api.SupabaseAuthenticator
 import medroster.api.agentRoutes
+import medroster.api.shiftRoutes
 import medroster.api.UserPrincipal
 import medroster.api.hospitalRoutes
 import medroster.hospital.AgentAccounts
 import medroster.hospital.AgentManagement
 import medroster.hospital.HospitalAdmin
+import medroster.hospital.ServiceShifts
 import medroster.hospital.HospitalStore
 import medroster.hospital.InMemoryHospitalStore
 import medroster.hospital.JooqHospitalStore
@@ -44,7 +46,7 @@ fun main() {
     val store = store()
     val authenticator = SupabaseAuthenticator(supabaseUrl, store)
     val agents = AgentManagement(store, accounts(supabaseUrl, store))
-    embeddedServer(Netty, port = port) { module(HospitalAdmin(store), authenticator, agents) }.start(wait = true)
+    embeddedServer(Netty, port = port) { module(HospitalAdmin(store), authenticator, agents, ServiceShifts(store)) }.start(wait = true)
 }
 
 /**
@@ -77,7 +79,12 @@ private fun store(): HospitalStore {
     return JooqHospitalStore(HikariDataSource(config))
 }
 
-fun Application.module(hospital: HospitalAdmin? = null, authenticator: Authenticator? = null, agents: AgentManagement? = null) {
+fun Application.module(
+    hospital: HospitalAdmin? = null,
+    authenticator: Authenticator? = null,
+    agents: AgentManagement? = null,
+    shifts: ServiceShifts? = null,
+) {
     install(ContentNegotiation) { json() }
     install(StatusPages) {
         exception<BadRequest> { call, e -> call.respond(HttpStatusCode.BadRequest, ErrorDto(e.message ?: "bad_request")) }
@@ -94,5 +101,6 @@ fun Application.module(hospital: HospitalAdmin? = null, authenticator: Authentic
         get("/health") { call.respond(Health("ok")) }
         if (hospital != null && authenticator != null) hospitalRoutes(hospital)
         if (agents != null && authenticator != null) agentRoutes(agents)
+        if (shifts != null && authenticator != null) shiftRoutes(shifts)
     }
 }

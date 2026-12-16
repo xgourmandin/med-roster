@@ -129,3 +129,19 @@ rules:
     source: { type: interview, ref: "xgourmandin, 2026-12-15 (F-002 thread answer 1: yes, admins can add agents too; cadre scope from R-ACCESS-002)" }
     status: approved
     approved_by: [xgourmandin]
+
+  - id: R-ACCESS-008
+    statement: Both an admin (any service) and a cadre de santé (only the services they are responsible for) can configure a service's shift types and staffing requirement; these are not among the service details that R-ACCESS-003 reserves to admins.
+    kind: invariant
+    decision:
+      shift_config_roles: { admin: any_service, cadre_de_sante: own_services }
+    examples:
+      - given: { user: { role: cadre_de_sante, services: [CARDIO] }, service: CARDIO }
+        when: the user changes the day shift's required nurses from 4 to 5
+        then: { allowed: true }
+      - given: { user: { role: cadre_de_sante, services: [CARDIO] }, service: PEDIA }
+        when: the user changes a shift type of the service
+        then: { allowed: false }
+    source: { type: ticket, ref: "Xavier's request in the MedRoster project thread, 2026-12-16 (admin and cadre can configure the shift types and staffing); xgourmandin, 2026-12-16 15:58 (answer 1: cadre must be able to configure shift types and service needs)" }
+    status: approved
+    approved_by: [xgourmandin]

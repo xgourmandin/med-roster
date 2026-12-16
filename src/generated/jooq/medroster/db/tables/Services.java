@@ -16,6 +16,7 @@ import medroster.db.tables.Agents.AgentsPath;
 import medroster.db.tables.AppUsers.AppUsersPath;
 import medroster.db.tables.Rosters.RostersPath;
 import medroster.db.tables.ServiceCadres.ServiceCadresPath;
+import medroster.db.tables.ShiftTypes.ShiftTypesPath;
 import medroster.db.tables.records.ServicesRecord;
 
 import org.jooq.Check;
@@ -258,6 +259,19 @@ public class Services extends TableImpl<ServicesRecord> {
             _serviceCadres = new ServiceCadresPath(this, null, Keys.SERVICE_CADRES__SERVICE_CADRES_SERVICE_ID_FKEY.getInverseKey());
 
         return _serviceCadres;
+    }
+
+    private transient ShiftTypesPath _shiftTypes;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.shift_types</code>
+     * table
+     */
+    public ShiftTypesPath shiftTypes() {
+        if (_shiftTypes == null)
+            _shiftTypes = new ShiftTypesPath(this, null, Keys.SHIFT_TYPES__SHIFT_TYPES_SERVICE_ID_FKEY.getInverseKey());
+
+        return _shiftTypes;
     }
 
     /**

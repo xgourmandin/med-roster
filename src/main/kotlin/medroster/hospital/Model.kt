@@ -223,12 +223,14 @@ data class Agent(
  */
 // @rule R-SERVICE-007
 // @rule R-AGENT-008
+// @rule R-SHIFT-013 and the shift types it was computed with
 data class Roster(
     val id: String,
     val serviceId: String,
     val period: YearMonth,
     val nightPeriod: NightPeriod,
     val agentIds: Set<String> = emptySet(),
+    val shiftTypes: List<ShiftType> = emptyList(),
 )
 
 /** The hospital configuration: the single establishment's own facts. */

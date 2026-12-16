@@ -14,6 +14,7 @@ import medroster.db.Keys;
 import medroster.db.Public;
 import medroster.db.tables.Agents.AgentsPath;
 import medroster.db.tables.RosterAgents.RosterAgentsPath;
+import medroster.db.tables.RosterShiftTypes.RosterShiftTypesPath;
 import medroster.db.tables.Services.ServicesPath;
 import medroster.db.tables.records.RostersRecord;
 
@@ -188,6 +189,19 @@ public class Rosters extends TableImpl<RostersRecord> {
             _rosterAgents = new RosterAgentsPath(this, null, Keys.ROSTER_AGENTS__ROSTER_AGENTS_ROSTER_ID_FKEY.getInverseKey());
 
         return _rosterAgents;
+    }
+
+    private transient RosterShiftTypesPath _rosterShiftTypes;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.roster_shift_types</code> table
+     */
+    public RosterShiftTypesPath rosterShiftTypes() {
+        if (_rosterShiftTypes == null)
+            _rosterShiftTypes = new RosterShiftTypesPath(this, null, Keys.ROSTER_SHIFT_TYPES__ROSTER_SHIFT_TYPES_ROSTER_ID_FKEY.getInverseKey());
+
+        return _rosterShiftTypes;
     }
 
     /**
