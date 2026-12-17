@@ -1,0 +1,80 @@
+domain: rhythm
+# Ergonomic rules for work cycles, beyond the legal working-time and rest
+# rules: asked by Xavier on 2026-12-17 (F-005), so that agents keep long
+# streaks of day shifts and of night shifts instead of alternating them.
+rules:
+  - id: R-RHYTHM-001
+    statement: In a rotation that holds both day and night shifts, the shifts an agent works over one full turn of the cycle (all the lines of the rotation, back to the first) form at most one period of night shifts and at most one period of day shifts. Rest days do not split a period; only a shift of the other kind does. A period has no minimum number of shifts.
+    kind: invariant
+    decision:
+      cycle_rhythm_scope: one_full_turn_of_the_cycle
+      cycle_rhythm_max_night_periods: 1
+      cycle_rhythm_max_day_periods: 1
+      cycle_rhythm_rest_inside_period: does_not_split_a_period
+      cycle_rhythm_min_shifts_per_period: none
+    examples:
+      - given: { cycle: { weeks: 2 }, rotation: { night_only: false, lines: [[J12, J12, rest, rest, rest, J12, J12], [rest, N12, N12, rest, rest, rest, rest]] } }
+        when: the cycle's rhythm is checked
+        then: { allowed: true }
+      - given: { cycle: { weeks: 2 }, rotation: { night_only: false, lines: [[N12, N12, rest, rest, N12, rest, rest], [J12, J12, rest, J12, rest, rest, rest]] } }
+        when: the cycle's rhythm is checked
+        then: { allowed: true }
+      - given: { cycle: { weeks: 2 }, rotation: { night_only: false, lines: [[J12, rest, rest, N12, rest, rest, rest], [J12, rest, rest, N12, rest, rest, rest]] } }
+        when: the cycle's rhythm is checked
+        then: { allowed: false, reason: day_and_night_shifts_alternate }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 15:08 and 15:15 (F-005: at most one night period and one day period; answers 1, 2 and 6)" }
+    status: draft
+
+  - id: R-RHYTHM-002
+    statement: Between the last night shift of a night period and the first day shift after it, there are at least 2 rest days (calendar days on which no shift starts, R-CYCLE-026). After a day period, only the legal rest applies before the first night shift.
+    kind: invariant
+    decision:
+      cycle_rhythm_rest_days_when_switching: { after_nights: 2, after_days: 0 }
+    examples:
+      - given: { cycle: { weeks: 2 }, rotation: { night_only: false, lines: [[rest, N12, N12, rest, J12, rest, rest], [rest, J12, J12, rest, rest, rest, rest]] } }
+        when: the cycle's rhythm is checked
+        then: { allowed: false, reason: fewer_than_2_rest_days_after_nights }
+      - given: { cycle: { weeks: 2 }, rotation: { night_only: false, lines: [[rest, N12, N12, rest, rest, J12, rest], [rest, J12, J12, rest, rest, rest, rest]] } }
+        when: the cycle's rhythm is checked
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 15:15 (F-005 answer 5: at least 2 rest days after a night block, no minimum after a day block)" }
+    status: draft
+
+  - id: R-RHYTHM-003
+    statement: The rhythm rules (R-RHYTHM-001, R-RHYTHM-002) concern rotations that mix day and night shifts; a night-only rotation holds only night shifts and is not concerned.
+    kind: invariant
+    decision:
+      cycle_rhythm_applies_to_night_only_rotations: false
+    examples:
+      - given: { cycle: { weeks: 1 }, rotation: { night_only: true, lines: [[N12, N12, rest, rest, N12, rest, rest]] } }
+        when: the cycle's rhythm is checked
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 15:15 (F-005 answer 3: mixed rotations only)" }
+    status: draft
+
+  - id: R-RHYTHM-004
+    statement: A computed cycle always follows the rhythm rules. A cycle changed by hand that breaks them gets a problem for each break, like the legal checks (R-CYCLE-027), and is a draft that cannot be used for rosters (R-CYCLE-020). An alternation problem names each line and day where the shifts change from one kind to the other; a missing rest problem names the line and day of the day shift that comes too soon after the nights.
+    kind: invariant
+    decision:
+      cycle_rhythm_enforcement: computed_cycles_follow_it_hand_edits_get_a_problem_and_stay_draft
+    examples:
+      - given: { cycle: { weeks: 2 }, rotation: { night_only: false, lines: [[J12, rest, rest, N12, rest, rest, rest], [J12, rest, rest, N12, rest, rest, rest]] } }
+        when: the cycle's rhythm is checked
+        then: { problems: [{ line: 1, day: "W1 Mon", rule: R-RHYTHM-001 }, { line: 1, day: "W1 Thu", rule: R-RHYTHM-001 }, { line: 2, day: "W2 Mon", rule: R-RHYTHM-001 }, { line: 2, day: "W2 Thu", rule: R-RHYTHM-001 }] }
+      - given: { cycle: { weeks: 2 }, rotation: { night_only: false, lines: [[rest, N12, N12, rest, J12, rest, rest], [rest, J12, J12, rest, rest, rest, rest]] } }
+        when: the cycle's rhythm is checked
+        then: { problems: [{ line: 1, day: "W1 Fri", rule: R-RHYTHM-002 }] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 15:15 (F-005 answer 4: a problem, the cycle stays a draft)" }
+    status: draft
+
+  - id: R-RHYTHM-005
+    statement: When no cycle of the chosen length meets the staffing requirement while following the rhythm rules as well as the legal ones, the computation is refused (staffing_cannot_be_met), as for the legal rules.
+    kind: invariant
+    decision:
+      cycle_rhythm_when_staffing_cannot_be_met: refuse_computation
+    examples:
+      - given: { cycle: { weeks: 6 }, staffing: { J12: { infirmiers: 4 }, N12: { infirmiers: 3 } }, shift_types: { J12: "07:00-19:00", N12: "19:00-07:00" } }
+        when: the cycle is computed
+        then: { computed: true, rhythm_problems: [] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 15:15 (F-005 answer 7: refuse)" }
+    status: draft
