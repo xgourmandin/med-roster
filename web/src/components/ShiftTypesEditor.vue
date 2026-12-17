@@ -208,20 +208,27 @@ function crossesMidnight(s: { startTime: string; endTime: string }) {
             <input id="sh-end" v-model="form.endTime" type="time" class="input" />
             <span v-if="crossesMidnight(form)" class="hint">Se termine le lendemain.</span>
           </div>
-          <div class="field">
+          <div class="field wide">
             <label for="sh-color">Couleur</label>
             <div class="color-row">
               <template v-if="form.color">
                 <input id="sh-color" v-model="form.color" type="color" class="color" />
-                <button class="btn btn-ghost btn-sm" type="button" @click="form.color = ''">Couleur automatique</button>
+                <button class="btn btn-ghost btn-sm" type="button" @click="form.color = ''">Automatique</button>
               </template>
               <template v-else>
-                <button id="sh-color" class="btn btn-secondary btn-sm" type="button" @click="form.color = '#0f766e'">
-                  Choisir une couleur
+                <button
+                  id="sh-color"
+                  class="color auto"
+                  type="button"
+                  title="Choisir une couleur"
+                  @click="form.color = '#0f766e'"
+                >
+                  <span class="sr-only">Choisir une couleur</span>
                 </button>
-                <span class="hint">Sinon, une couleur pas encore utilisée dans le service.</span>
+                <span class="hint">Automatique</span>
               </template>
             </div>
+            <span v-if="!form.color" class="hint">Cliquez le carré pour choisir ; sinon une couleur pas encore utilisée dans le service.</span>
           </div>
         </div>
 
@@ -331,6 +338,10 @@ function crossesMidnight(s: { startTime: string; endTime: string }) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.wide {
+  grid-column: 1 / -1;
+}
+
 .color-row {
   display: flex;
   align-items: center;
@@ -339,12 +350,24 @@ function crossesMidnight(s: { startTime: string; endTime: string }) {
 }
 
 .color {
+  flex: none;
   width: 48px;
   height: 36px;
   padding: 2px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
+  cursor: pointer;
+}
+
+/* No colour chosen yet: an empty, striped swatch; clicking it picks one. */
+.color.auto {
+  border-style: dashed;
+  background: repeating-linear-gradient(-45deg, var(--bg-subtle) 0 6px, var(--bg-surface) 6px 12px);
+}
+
+.color.auto:hover {
+  border-color: var(--color-primary-600);
 }
 
 .staffing {
