@@ -11,6 +11,8 @@ interface HospitalStore {
 
     fun user(id: String): User?
     fun insertUser(user: User)
+    /** The users with [role], for picking them in the configuration. */
+    fun usersWithRole(role: Role): List<User>
 
     fun hospitalConfiguration(): HospitalConfiguration
     fun saveHospitalConfiguration(configuration: HospitalConfiguration)
@@ -54,6 +56,7 @@ class InMemoryHospitalStore : HospitalStore {
 
     override fun user(id: String): User? = users[id]
     override fun insertUser(user: User) = addUser(user)
+    override fun usersWithRole(role: Role): List<User> = users.values.filter { it.role == role }
 
     override fun hospitalConfiguration(): HospitalConfiguration = configuration
     override fun saveHospitalConfiguration(configuration: HospitalConfiguration) {

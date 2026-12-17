@@ -57,9 +57,14 @@ class JooqHospitalStore(dataSource: DataSource) : HospitalStore {
     override fun user(id: String): User? {
         val uuid = uuid(id) ?: return null
         return db.selectFrom(APP_USERS).where(APP_USERS.ID.eq(uuid)).fetchOne()?.let {
-            User(it.id.toString(), Role.fromCode(it.role) ?: error("unknown role ${it.role}"), it.email)
+            User(it.id.toString(), Role.fromCode(it.role) ?: error("unknown role ${it.role}"), it.email, it.displayName)
         }
     }
+
+    override fun usersWithRole(role: Role): List<User> =
+        db.selectFrom(APP_USERS).where(APP_USERS.ROLE.eq(role.code)).orderBy(APP_USERS.DISPLAY_NAME, APP_USERS.EMAIL).fetch().map {
+            User(it.id.toString(), role, it.email, it.displayName)
+        }
 
     // @rule R-AGENT-006
     override fun insertUser(user: User) {

@@ -56,6 +56,10 @@ data class ServiceDto(
 @Serializable
 data class HospitalDto(val establishmentId: String? = null, val artL5Establishment: Boolean = true, val category: String? = null)
 
+/** A user who can be named as a service's cadre de santé. */
+@Serializable
+data class CadreDto(val id: String, val displayName: String? = null, val email: String? = null)
+
 @Serializable
 data class NightPeriodDto(val nightPeriod: String)
 
@@ -158,6 +162,10 @@ fun Route.hospitalRoutes(hospital: HospitalAdmin) = authenticate(AUTH) {
             val category = dto.category?.let { EstablishmentCategory.fromCode(it) ?: throw BadRequest("bad category $it") }
             call.respondOutcome(hospital.saveHospitalConfiguration(call.user(), dto.artL5Establishment, category)) { it.toDto() }
         }
+    }
+    // @rule R-ACCESS-006 only admins list the cadres they can assign to a service
+    get("/api/cadres") {
+        call.respondOutcome(hospital.cadresDeSante(call.user())) { list -> list.map { CadreDto(it.id, it.displayName, it.email) } }
     }
     route("/api/services") {
         get { call.respondOutcome(hospital.listServices(call.user())) { list -> list.map { it.toDto() } } }

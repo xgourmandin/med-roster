@@ -1,0 +1,206 @@
+import { api, ApiError } from './api'
+
+// Shapes and calls of the hospital configuration API (features F-001, F-002,
+// F-003). The rules themselves are enforced by the API: the page only shows
+// the fields, sends them, and explains the API's refusals.
+
+export interface FormalRecord {
+  date: string
+  reference: string
+}
+
+export interface Hospital {
+  establishmentId: string
+  artL5Establishment: boolean
+  category: EstablishmentCategory | null
+}
+
+export type EstablishmentCategory = 'L5_4' | 'L5_5' | 'L5_6'
+export type NightPeriod = '21:00-06:00' | '22:00-07:00'
+
+export interface Service {
+  id: string
+  establishmentId: string
+  name: string
+  code: string
+  cadreIds: string[]
+  nightPeriod: NightPeriod
+  continuityDerogation: boolean
+  discontinuousDerogation: boolean
+  homeCare: boolean
+  comiteSocialOpinion: FormalRecord | null
+  dailyRest11hAgreement: boolean
+  annualised: boolean
+  collectiveAgreement: FormalRecord | null
+  chambreDeVeille: boolean
+  internatAllYear: boolean
+  oncallService: string | null
+}
+
+export type ServiceInput = Omit<Service, 'id' | 'establishmentId'>
+
+export interface Cadre {
+  id: string
+  displayName: string | null
+  email: string | null
+}
+
+export type Corps = 'infirmiers' | 'aides_soignants'
+
+export interface ShiftType {
+  id: string
+  name: string
+  code: string
+  color: string | null
+  startTime: string
+  endTime: string
+  kind: 'day' | 'night' | null
+  staffing: { weekday: Partial<Record<Corps, number | null>>; weekend: Partial<Record<Corps, number | null>> }
+}
+
+export type ShiftTypeInput = Omit<ShiftType, 'id' | 'kind'>
+
+export type Team = 'jour' | 'nuit' | 'jour_et_nuit'
+export type WorkPattern = 'continu' | 'discontinu'
+export type AgentStatus = 'mi_temps_therapeutique' | 'temps_partiel_L612_3'
+
+export interface Agent {
+  id: string
+  serviceId: string | null
+  firstName: string
+  lastName: string
+  email: string
+  team: Team | null
+  workPattern: WorkPattern | null
+  corps: Corps | null
+  fullTime: boolean
+  status: AgentStatus | null
+  timeCountedInDays: boolean | null
+}
+
+export type AgentInput = Omit<Agent, 'id' | 'serviceId'>
+
+export interface AgentAdded {
+  agent: Agent
+  created: boolean
+  changed: boolean
+}
+
+const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) })
+
+export const hospitalApi = {
+  hospital: () => api<Hospital>('/api/hospital'),
+  saveHospital: (h: Omit<Hospital, 'establishmentId'>) => api<Hospital>('/api/hospital', { method: 'PUT', ...json(h) }),
+  cadres: () => api<Cadre[]>('/api/cadres'),
+
+  services: () => api<Service[]>('/api/services'),
+  service: (id: string) => api<Service>(`/api/services/${id}`),
+  createService: (s: ServiceInput) => api<Service>('/api/services', { method: 'POST', ...json(s) }),
+  updateService: (id: string, s: ServiceInput) => api<Service>(`/api/services/${id}`, { method: 'PATCH', ...json(s) }),
+  /** Call only once the user confirmed in the deletion dialog. */
+  // @rule R-SERVICE-006 the API needs the explicit confirmation
+  deleteService: (id: string) => api<unknown>(`/api/services/${id}?confirm=true`, { method: 'DELETE' }),
+
+  shiftTypes: (serviceId: string) => api<ShiftType[]>(`/api/services/${serviceId}/shift-types`),
+  addShiftType: (serviceId: string, s: ShiftTypeInput) =>
+    api<ShiftType>(`/api/services/${serviceId}/shift-types`, { method: 'POST', ...json(s) }),
+  updateShiftType: (serviceId: string, id: string, s: ShiftTypeInput) =>
+    api<ShiftType>(`/api/services/${serviceId}/shift-types/${id}`, { method: 'PATCH', ...json(s) }),
+  deleteShiftType: (serviceId: string, id: string) =>
+    api<ShiftType[]>(`/api/services/${serviceId}/shift-types/${id}`, { method: 'DELETE' }),
+
+  agents: (serviceId: string) => api<Agent[]>(`/api/services/${serviceId}/agents`),
+  createAgent: (serviceId: string, a: AgentInput) =>
+    api<AgentAdded>(`/api/services/${serviceId}/agents`, { method: 'POST', ...json(a) }),
+  addExistingAgent: (serviceId: string, email: string) =>
+    api<AgentAdded>(`/api/services/${serviceId}/agents/existing`, { method: 'POST', ...json({ email }) }),
+  updateAgent: (id: string, a: AgentInput) => api<Agent>(`/api/agents/${id}`, { method: 'PATCH', ...json(a) }),
+}
+
+// --- Labels ------------------------------------------------------------------
+
+// @rule R-EFFECTIVE-007 only these two night periods
+export const nightPeriods: NightPeriod[] = ['21:00-06:00', '22:00-07:00']
+
+export const categoryLabels: Record<EstablishmentCategory, string> = {
+  L5_4: 'L. 5, 4°',
+  L5_5: 'L. 5, 5°',
+  L5_6: 'L. 5, 6°',
+}
+
+export const oncallLabels: Record<string, string> = {
+  prelevement_transplantation: 'Prélèvement et transplantation d’organes',
+}
+
+export const corpsLabels: Record<Corps, string> = {
+  infirmiers: 'Infirmiers',
+  aides_soignants: 'Aides-soignants',
+}
+
+export const corpsShortLabels: Record<Corps, string> = {
+  infirmiers: 'IDE',
+  aides_soignants: 'AS',
+}
+
+export const teamLabels: Record<Team, string> = {
+  jour: 'Jour',
+  nuit: 'Nuit',
+  jour_et_nuit: 'Jour et nuit',
+}
+
+export const workPatternLabels: Record<WorkPattern, string> = {
+  continu: 'Continu',
+  discontinu: 'Discontinu',
+}
+
+export const statusLabels: Record<AgentStatus, string> = {
+  mi_temps_therapeutique: 'Mi-temps thérapeutique',
+  temps_partiel_L612_3: 'Temps partiel (art. L. 612-3)',
+}
+
+const errorMessages: Record<string, string> = {
+  forbidden: 'Vous n’avez pas les droits pour cette action.',
+  not_found: 'Élément introuvable : il a peut-être été supprimé.',
+  // Services
+  missing_name: 'Le nom est obligatoire.',
+  missing_code: 'Le code est obligatoire.',
+  no_cadre: 'Désignez au moins un cadre de santé responsable.',
+  missing_night_period: 'La période de nuit est obligatoire.',
+  invalid_night_period: 'Période de nuit invalide.',
+  duplicate_name: 'Ce nom est déjà utilisé (sans tenir compte des majuscules).',
+  duplicate_code: 'Ce code est déjà utilisé (sans tenir compte des majuscules).',
+  derogation_without_comite_social_opinion:
+    'Une dérogation ne peut être activée qu’avec l’avis du comité social enregistré (date et référence).',
+  agreement_setting_without_collective_agreement:
+    'Le repos quotidien de 11 h et l’annualisation exigent l’accord collectif enregistré (date et référence).',
+  not_a_cadre_de_sante: 'Un des responsables désignés n’a pas le rôle cadre de santé.',
+  confirmation_required: 'La suppression doit être confirmée.',
+  // Shift types
+  missing_times: 'Les heures de début et de fin sont obligatoires.',
+  split_shift: 'Un poste ne peut pas être coupé en plusieurs périodes.',
+  exceeds_daily_limit: 'La durée du poste dépasse la limite quotidienne applicable au service.',
+  overlapping_shifts: 'Ce poste chevauche un autre poste du service.',
+  invalid_corps: 'Corps inconnu.',
+  negative_staffing: 'Un besoin en effectif ne peut pas être négatif.',
+  // Agents
+  missing_first_name: 'Le prénom est obligatoire.',
+  missing_last_name: 'Le nom est obligatoire.',
+  missing_email: 'L’adresse e-mail est obligatoire.',
+  missing_corps: 'Le corps est obligatoire.',
+  duplicate_email: 'Un agent utilise déjà cette adresse e-mail.',
+  agent_in_another_service: 'Cet agent est déjà affecté à un autre service.',
+  account_creation_failed: 'Le compte de connexion de l’agent n’a pas pu être créé.',
+}
+
+/** A sentence for an API refusal, falling back to its code. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 401)
+    return 'L’API ne reconnaît pas votre session. Reconnectez-vous ; si cela continue, redémarrez l’API.'
+  if (error instanceof ApiError) return errorMessages[error.code] ?? `Erreur : ${error.code}`
+  return 'L’API est injoignable. Vérifiez que le serveur est lancé.'
+}
+
+/** "Prénom Nom" or the e-mail, for a cadre de santé. */
+export function cadreName(cadre: Cadre): string {
+  return cadre.displayName || cadre.email || cadre.id
+}
