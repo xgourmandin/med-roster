@@ -87,6 +87,6 @@ feature:
     - R-CYCLE-021
     - R-CYCLE-022
     - R-CYCLE-023
-  open_questions:
-    - "J. The cycle is computed before agents are assigned, so it cannot count the night-team agents itself. Who decides how many night-only rotations each corps gets?"
-    - "K. For the rest-day rules (R-REST-004), is the day a night shift ends on (e.g. Monday after a Sunday 19:00-07:00) a rest day, or only a day with no working time at all?"
+    - R-CYCLE-024
+    - R-CYCLE-025
+  open_questions: []
