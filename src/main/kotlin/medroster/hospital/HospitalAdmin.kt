@@ -99,6 +99,16 @@ class HospitalAdmin(private val store: HospitalStore) {
         return updateService(actor, id) { it.copy(nightPeriod = period) }
     }
 
+    /**
+     * The users with the cadre de santé role, among whom an admin picks the
+     * cadres responsible for a service.
+     */
+    // @rule R-ACCESS-006 picking a service's cadres is service configuration, done by an admin
+    fun cadresDeSante(actor: User): Outcome<List<User>> {
+        if (!AccessPolicy.canAssignCadres(actor)) return Outcome.Forbidden
+        return Outcome.Done(store.usersWithRole(Role.CADRE_DE_SANTE))
+    }
+
     // @rule R-ACCESS-004
     // @rule R-ACCESS-006
     fun assignCadre(actor: User, serviceId: String, cadreId: String): Outcome<Service> {

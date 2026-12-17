@@ -10,20 +10,26 @@ interface NavItem {
   label: string
   icon: IconName
   to?: string
+  /** Active on its own page only, not on the pages below it. */
+  exact?: boolean
 }
-
-// Only the dashboard exists yet; the other entries show where features will land.
-const nav: NavItem[] = [
-  { label: 'Tableau de bord', icon: 'dashboard', to: '/' },
-  { label: 'Services', icon: 'services' },
-  { label: 'Agents', icon: 'agents' },
-  { label: 'Plannings', icon: 'calendar' },
-]
-const secondaryNav: NavItem[] = [{ label: 'Paramètres', icon: 'settings' }]
 
 const route = useRoute()
 const router = useRouter()
 const { profile, email, displayName } = useAuth()
+
+// Entries without a page yet show where features will land.
+// @rule R-ACCESS-005 agents cannot see services, so no Services entry for them
+const nav = computed<NavItem[]>(() => [
+  { label: 'Tableau de bord', icon: 'dashboard', to: '/', exact: true },
+  ...(profile.value && profile.value.role !== 'agent' ? [{ label: 'Services', icon: 'services', to: '/services' } as NavItem] : []),
+  { label: 'Agents', icon: 'agents' },
+  { label: 'Plannings', icon: 'calendar' },
+])
+// @rule R-SERVICE-011 @rule R-ACCESS-001 only an admin configures the establishment
+const secondaryNav = computed<NavItem[]>(() =>
+  profile.value?.role === 'admin' ? [{ label: 'Configuration', icon: 'settings', to: '/etablissement' }] : [],
+)
 
 const sidebarOpen = ref(false)
 const menuOpen = ref(false)
@@ -57,7 +63,13 @@ async function logout() {
       <nav class="nav">
         <p class="nav-section">Pilotage</p>
         <template v-for="item in nav" :key="item.label">
-          <RouterLink v-if="item.to" :to="item.to" class="nav-item" exact-active-class="active">
+          <RouterLink
+            v-if="item.to"
+            :to="item.to"
+            class="nav-item"
+            :exact-active-class="item.exact ? 'active' : ''"
+            :active-class="item.exact ? '' : 'active'"
+          >
             <AppIcon :name="item.icon" /> {{ item.label }}
           </RouterLink>
           <span v-else class="nav-item disabled" aria-disabled="true">
@@ -65,10 +77,12 @@ async function logout() {
           </span>
         </template>
 
-        <p class="nav-section">Établissement</p>
-        <span v-for="item in secondaryNav" :key="item.label" class="nav-item disabled" aria-disabled="true">
-          <AppIcon :name="item.icon" /> {{ item.label }} <span class="badge soon">Bientôt</span>
-        </span>
+        <template v-if="secondaryNav.length">
+          <p class="nav-section">Établissement</p>
+          <RouterLink v-for="item in secondaryNav" :key="item.label" :to="item.to!" class="nav-item" active-class="active">
+            <AppIcon :name="item.icon" /> {{ item.label }}
+          </RouterLink>
+        </template>
       </nav>
     </aside>
 

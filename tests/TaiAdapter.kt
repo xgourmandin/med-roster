@@ -912,19 +912,23 @@ val invariants: Map<String, Invariant> = mapOf(
     ),
     "R-SERVICE-001" to Invariant(
         arb = arbitrary {
-            val derogation = Arb.boolean().bind()
-            val agreement = Arb.boolean().bind()
+            val continuity = Arb.boolean().bind()
+            val discontinuous = Arb.boolean().bind()
+            val annualised = Arb.boolean().bind()
+            val dailyRest = Arb.boolean().bind()
             mapOf(
                 "service" to mapOf(
                     "code" to "C" + Arb.int(1..999).bind(),
                     "name" to Arb.element(serviceNames).bind(),
                     "night_period" to Arb.element(nightLabels).bind(),
                     "cadres" to Arb.list(Arb.element(cadreNames), 1..3).bind().distinct(),
-                    "continuity_derogation" to derogation,
-                    "comite_social_opinion" to (if (derogation) arbRecord.bind() else null),
+                    "continuity_derogation" to continuity,
+                    "discontinuous_derogation" to discontinuous,
+                    "comite_social_opinion" to (if (continuity || discontinuous) arbRecord.bind() else null),
                     "home_care" to Arb.boolean().bind(),
-                    "annualised" to agreement,
-                    "collective_agreement" to (if (agreement) arbRecord.bind() else null),
+                    "annualised" to annualised,
+                    "daily_rest_11h_agreement" to dailyRest,
+                    "collective_agreement" to (if (annualised || dailyRest) arbRecord.bind() else null),
                     "chambre_de_veille" to Arb.boolean().bind(),
                     "internat_all_year" to Arb.boolean().bind(),
                     "oncall_service" to Arb.element(OncallService.entries.map { it.code }).orNull().bind(),
@@ -1089,9 +1093,13 @@ val invariants: Map<String, Invariant> = mapOf(
         holds = { f, _ ->
             hold { w ->
                 strings(f["services"]).forEach { w.ensureService(it) }
-                w.done(w.hospital.createService(w.admin, w.baseDraft()))
+                val created = w.done(w.hospital.createService(w.admin, w.baseDraft()))
                 val establishment = w.done(w.hospital.hospitalConfiguration(w.admin)).establishmentId
-                w.store.services().all { it.establishmentId == establishment }
+                // One establishment: every service, read back through the use case, carries the same id as the configuration.
+                val listed = w.done(w.hospital.listServices(w.admin))
+                listed.map { it.establishmentId }.toSet() == setOf(establishment) &&
+                    listed.size == strings(f["services"]).size + 1 &&
+                    w.done(w.hospital.service(w.admin, created.id)).establishmentId == establishment
             }
         },
     ),
@@ -1143,15 +1151,23 @@ val invariants: Map<String, Invariant> = mapOf(
     ),
     "R-SERVICE-011" to Invariant(
         arb = arbitrary {
-            mapOf("establishment_category" to Arb.element(EstablishmentCategory.entries.map { it.code }).orNull().bind(), "user_role" to Arb.element(roles).bind())
+            mapOf(
+                "establishment_category" to Arb.element(EstablishmentCategory.entries.map { it.code }).orNull().bind(),
+                "art_l5_establishment" to Arb.boolean().bind(),
+                "user_role" to Arb.element(roles).bind(),
+            )
         },
         holds = { f, _ ->
             hold { w ->
                 val actor = w.user(f["user_role"] as String)
                 val category = (f["establishment_category"] as String?)?.let { EstablishmentCategory.fromCode(it)!! }
-                val outcome = w.hospital.saveHospitalConfiguration(actor, true, category)
+                val artL5 = f["art_l5_establishment"] as Boolean? ?: w.store.hospitalConfiguration().artL5Establishment
+                val before = w.store.hospitalConfiguration()
+                val outcome = w.hospital.saveHospitalConfiguration(actor, artL5, category)
+                val after = w.store.hospitalConfiguration()
                 allowed(outcome) == (actor.role == Role.ADMIN) &&
-                    (outcome !is Outcome.Done || w.store.hospitalConfiguration().category == category)
+                    if (outcome is Outcome.Done) after.category == category && after.artL5Establishment == artL5
+                    else after == before
             }
         },
     ),

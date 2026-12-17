@@ -27,6 +27,30 @@ export const router = createRouter({
           component: () => import('@/views/DashboardView.vue'),
           meta: { title: 'Tableau de bord' },
         },
+        {
+          path: 'etablissement',
+          name: 'establishment',
+          component: () => import('@/views/EstablishmentView.vue'),
+          meta: { title: 'Établissement' },
+        },
+        {
+          path: 'services',
+          name: 'services',
+          component: () => import('@/views/ServicesView.vue'),
+          meta: { title: 'Services' },
+        },
+        {
+          path: 'services/nouveau',
+          name: 'service-new',
+          component: () => import('@/views/ServiceView.vue'),
+          meta: { title: 'Nouveau service' },
+        },
+        {
+          path: 'services/:id',
+          name: 'service',
+          component: () => import('@/views/ServiceView.vue'),
+          meta: { title: 'Service' },
+        },
       ],
     },
     {

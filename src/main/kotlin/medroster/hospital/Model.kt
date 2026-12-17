@@ -15,7 +15,7 @@ enum class Role(val code: String) {
 }
 
 /** A user of the application. Agents sign in with their email. */
-data class User(val id: String, val role: Role, val email: String? = null)
+data class User(val id: String, val role: Role, val email: String? = null, val displayName: String? = null)
 
 /**
  * The night period a service counts its shifts' night hours against.
