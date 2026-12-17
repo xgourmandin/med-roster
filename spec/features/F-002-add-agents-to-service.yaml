@@ -32,6 +32,7 @@ feature:
     - agents_on_service_deletion
     - agent_from_other_service
     - agent_already_in_service
+    - agent_add_suggestions
     # effect on rosters
     - agent_added_applies_to
     - agent_is_user
@@ -54,4 +55,5 @@ feature:
     - R-AGENT-009
     - R-AGENT-010
     - R-AGENT-011
+    - R-AGENT-012
   open_questions: []

@@ -168,3 +168,21 @@ rules:
     source: { type: interview, ref: "xgourmandin, 2026-12-16 (agent type thread: types are nurse or nursing assistant, fixed list, one type per agent, same field as corps; value names reuse spec/contexts/agents.yaml)" }
     status: approved
     approved_by: [xgourmandin]
+
+  - id: R-AGENT-012
+    statement: When adding an existing agent to a service, the user is offered as suggestions exactly the agents they could add there - for a cadre de santé the agents without a service, for an admin also the agents of other services - showing each one's name, email and current service; agents already in the service are not suggested.
+    kind: invariant
+    decision:
+      agent_add_suggestions: { cadre_de_sante: [unassigned], admin: [unassigned, other_service] }
+    examples:
+      - given: { user_role: cadre_de_sante, user_services: [cardiologie], agents: { a@chu.fr: null, b@chu.fr: pediatrie, c@chu.fr: cardiologie } }
+        when: the user looks for an existing agent to add to cardiologie
+        then: { suggested: [a@chu.fr] }
+      - given: { user_role: admin, agents: { a@chu.fr: null, b@chu.fr: pediatrie, c@chu.fr: cardiologie } }
+        when: the user looks for an existing agent to add to cardiologie
+        then: { suggested: [a@chu.fr, b@chu.fr] }
+      - given: { user_role: cadre_de_sante, user_services: [cardiologie] }
+        when: the user looks for an existing agent to add to pediatrie
+        then: { allowed: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 (project chat: autocomplete the email when adding an existing agent); who sees which agents is Claude's reading from R-AGENT-005/009, to confirm" }
+    status: draft
