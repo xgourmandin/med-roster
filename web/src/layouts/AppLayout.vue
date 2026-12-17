@@ -70,16 +70,6 @@ async function logout() {
           <AppIcon :name="item.icon" /> {{ item.label }} <span class="badge soon">Bientôt</span>
         </span>
       </nav>
-
-      <div class="sidebar-foot">
-        <div class="user-card">
-          <span class="avatar">{{ avatar }}</span>
-          <span class="who">
-            <span class="who-name">{{ displayName }}</span>
-            <span class="who-role">{{ roleLabel || email }}</span>
-          </span>
-        </div>
-      </div>
     </aside>
 
     <div class="backdrop" @click="sidebarOpen = false" />
@@ -211,18 +201,6 @@ async function logout() {
   font-size: 0.6875rem;
 }
 
-.sidebar-foot {
-  padding: var(--space-3);
-  border-top: 1px solid var(--border);
-}
-
-.user-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2);
-}
-
 .avatar {
   display: grid;
   flex: none;
@@ -242,23 +220,12 @@ async function logout() {
   font-size: var(--text-xs);
 }
 
-.who {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
 .who-name {
   overflow: hidden;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.who-role {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
 }
 
 /* Top bar */
