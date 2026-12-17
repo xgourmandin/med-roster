@@ -87,13 +87,14 @@ async function save() {
           <p v-if="loadError" class="alert alert-danger">{{ loadError }}</p>
           <p v-else-if="!hospital" class="muted">Chargement…</p>
           <form v-else id="establishment-form" class="form-grid" @submit.prevent="save">
-            <label class="check-row">
-              <input v-model="artL5" type="checkbox" />
-              <span>
-                Établissement mentionné à l’article L. 5 du CGFP
-                <small>Fonction publique hospitalière (décret n° 2002-9).</small>
-              </span>
-            </label>
+            <div class="field">
+              <span class="field-label">Statut</span>
+              <label class="check-row boxed">
+                <input v-model="artL5" type="checkbox" />
+                <span>Établissement mentionné à l’article L. 5 du CGFP</span>
+              </label>
+              <span class="hint">Fonction publique hospitalière (décret n° 2002-9).</span>
+            </div>
             <div class="field">
               <label for="category">Catégorie</label>
               <select id="category" v-model="category" class="input">
@@ -117,3 +118,23 @@ async function save() {
     </template>
   </div>
 </template>
+
+<style scoped>
+.field-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* Same height and frame as the select beside it, so both columns line up. */
+.check-row.boxed {
+  align-items: center;
+  height: 42px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.check-row.boxed input {
+  margin: 0;
+}
+</style>
