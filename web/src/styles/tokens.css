@@ -1,0 +1,95 @@
+/*
+ * MedRoster design tokens. Components use these variables only, never raw values,
+ * so the look and feel can be tuned here in one place.
+ */
+:root {
+  /* Brand: a calm clinical teal, with a warm accent for highlights. */
+  --color-primary-50: #f0fdfa;
+  --color-primary-100: #ccfbf1;
+  --color-primary-200: #99f6e4;
+  --color-primary-500: #14b8a6;
+  --color-primary-600: #0d9488;
+  --color-primary-700: #0f766e;
+  --color-primary-800: #115e59;
+  --color-accent-500: #f59e0b;
+
+  /* Neutrals (slate). */
+  --color-gray-0: #ffffff;
+  --color-gray-25: #fbfcfd;
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-gray-900: #0f172a;
+
+  /* Status. */
+  --color-success-50: #f0fdf4;
+  --color-success-600: #16a34a;
+  --color-warning-50: #fffbeb;
+  --color-warning-600: #d97706;
+  --color-danger-50: #fef2f2;
+  --color-danger-200: #fecaca;
+  --color-danger-600: #dc2626;
+  --color-info-50: #eff6ff;
+  --color-info-600: #2563eb;
+
+  /* Semantic roles. */
+  --bg-app: var(--color-gray-50);
+  --bg-surface: var(--color-gray-0);
+  --bg-subtle: var(--color-gray-100);
+  --bg-sidebar: var(--color-gray-0);
+  --text-primary: var(--color-gray-900);
+  --text-secondary: var(--color-gray-600);
+  --text-muted: var(--color-gray-400);
+  --text-on-primary: var(--color-gray-0);
+  --border: var(--color-gray-200);
+  --border-strong: var(--color-gray-300);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-primary-500) 35%, transparent);
+
+  /* Typography: system fonts, nothing loaded from outside the hospital network. */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --leading: 1.5;
+
+  /* Spacing (4 px grid). */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Shape and depth. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-md: 0 1px 3px rgb(15 23 42 / 0.08), 0 4px 12px rgb(15 23 42 / 0.05);
+  --shadow-lg: 0 10px 30px rgb(15 23 42 / 0.12);
+
+  /* Layout. */
+  --sidebar-width: 248px;
+  --topbar-height: 64px;
+  --content-max-width: 1280px;
+
+  --transition: 150ms ease;
+}
