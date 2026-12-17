@@ -402,3 +402,54 @@ rules:
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:29 (F-004 question K: ok with the proposal, no working time at all)" }
     status: approved
     approved_by: [xgourmandin]
+
+  # Replaces R-CYCLE-025 once approved (R-CYCLE-025 is then to be marked deprecated by a human).
+  - id: R-CYCLE-026
+    statement: A rest day is a calendar day on which no shift starts; the day a night shift ends on is a rest day when no other shift starts on it.
+    kind: invariant
+    decision:
+      rest_day_definition: calendar_day_on_which_no_shift_starts
+    examples:
+      - given: { shifts: [{ code: N12, start: "2026-03-01T19:00", end: "2026-03-02T07:00" }], day: "2026-03-02" }
+        when: the day is checked as a rest day
+        then: { rest_day: true }
+      - given: { shifts: [{ code: N12, start: "2026-03-01T19:00", end: "2026-03-02T07:00" }, { code: N12, start: "2026-03-02T19:00", end: "2026-03-03T07:00" }], day: "2026-03-02" }
+        when: the day is checked as a rest day
+        then: { rest_day: false }
+      - given: { shifts: [{ code: N12, start: "2026-03-01T19:00", end: "2026-03-02T07:00" }], day: "2026-03-01" }
+        when: the day is checked as a rest day
+        then: { rest_day: false }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 14:05 (F-004 point 3: the day after a night is considered a rest day instead of a worked day)" }
+    status: draft
+
+  # Replaces R-CYCLE-009 once approved (R-CYCLE-009 is then to be marked deprecated by a human).
+  - id: R-CYCLE-027
+    statement: A cycle is checked against the working-time and rest rules as soon as it is computed or edited, before it is saved. Every problem found names the rule broken and the line and day where it happens, except the 39-hour average (R-WEEKLY-003), which covers a whole rotation and names only the rotation.
+    kind: invariant
+    decision:
+      cycle_validation_timing: on_compute_and_edit_before_save
+      cycle_problem_location: line_and_day_except_average_names_rotation
+    examples:
+      - given: { line: 1, days: { "W1 Mon": N12, "W1 Tue": J12 }, shift_types: { N12: "19:00-07:00", J12: "07:00-19:00" } }
+        when: the cycle is computed
+        then: { problems: [{ line: 1, day: "W1 Tue", rule: R-REST-001 }] }
+      - given: { line: 1, days: { "W1 Mon": J12, "W1 Tue": J12, "W1 Wed": J12, "W1 Fri": M4 }, shift_types: { J12: "07:00-19:00", M4: "08:00-12:00" } }
+        when: the cycle is computed
+        then: { problems: [{ rule: R-WEEKLY-003 }] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 14:05 (F-004 point 2: yes, the average problem names only the rotation)" }
+    status: draft
+
+  - id: R-CYCLE-028
+    statement: A service that has a cycle cannot be made annualised; the cycle must be deleted first (R-CYCLE-013).
+    kind: invariant
+    decision:
+      service_annualised_while_cycle_exists: refused_until_cycle_deleted
+    examples:
+      - given: { service: { annualised: false, cycle: { weeks: 2 } } }
+        when: the service is made annualised
+        then: { allowed: false, reason: service_has_a_cycle }
+      - given: { service: { annualised: false } }
+        when: the service is made annualised
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 14:05 (F-004 point 1: switching refused until someone deletes the cycle)" }
+    status: draft

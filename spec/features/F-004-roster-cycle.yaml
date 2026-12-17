@@ -2,13 +2,14 @@ feature:
   id: F-004
   intent: Let admins and a service's cadres de santé create a valid work cycle (a rotating pattern of shifts and rest days over a fixed number of weeks) for the service and assign agents to it at a starting week, the way mainstream rostering apps model rotating rosters, the cycle being checked against the working-time and rest rules.
   # Contexts listed are the ones that change what a valid cycle is: the base
-  # rules, the 11 h daily rest agreement (R-REST-002) and annualisation
-  # (R-CYCLE-003, which replaces cycles). Agent contexts (night team, part
-  # time...) act through the agents assigned to the cycle.
+  # rules and the 11 h daily rest agreement (R-REST-002). Annualisation is
+  # not a context here: an annualised service has no cycle at all
+  # (R-CYCLE-013, checked as an invariant), so running the cycle examples
+  # with annualised = true would contradict them. Agent contexts (night team,
+  # part time...) act through the agents assigned to the cycle.
   contexts:
     - fph_agent
     - repos_quotidien_11h
-    - annualisation
   decision_points:
     # who and where
     - cycle_scope
@@ -53,6 +54,8 @@ feature:
     - cycle_target_average_weekly_hours
     - cycle_staffing_coverage_check
     - cycle_allowed_when_annualised
+    - service_annualised_while_cycle_exists
+    - cycle_problem_location
     # changes
     - cycle_change_applies_to
     - cycle_deletion_when_used
@@ -89,4 +92,7 @@ feature:
     - R-CYCLE-023
     - R-CYCLE-024
     - R-CYCLE-025
+    - R-CYCLE-026
+    - R-CYCLE-027
+    - R-CYCLE-028
   open_questions: []
