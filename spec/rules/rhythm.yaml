@@ -23,7 +23,8 @@ rules:
         when: the cycle's rhythm is checked
         then: { allowed: false, reason: day_and_night_shifts_alternate }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 15:08 and 15:15 (F-005: at most one night period and one day period; answers 1, 2 and 6)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-RHYTHM-002
     statement: Between the last night shift of a night period and the first day shift after it, there are at least 2 rest days (calendar days on which no shift starts, R-CYCLE-026). After a day period, only the legal rest applies before the first night shift.
@@ -38,7 +39,8 @@ rules:
         when: the cycle's rhythm is checked
         then: { allowed: true }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 15:15 (F-005 answer 5: at least 2 rest days after a night block, no minimum after a day block)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-RHYTHM-003
     statement: The rhythm rules (R-RHYTHM-001, R-RHYTHM-002) concern rotations that mix day and night shifts; a night-only rotation holds only night shifts and is not concerned.
@@ -50,7 +52,8 @@ rules:
         when: the cycle's rhythm is checked
         then: { allowed: true }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 15:15 (F-005 answer 3: mixed rotations only)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-RHYTHM-004
     statement: A computed cycle always follows the rhythm rules. A cycle changed by hand that breaks them gets a problem for each break, like the legal checks (R-CYCLE-027), and is a draft that cannot be used for rosters (R-CYCLE-020). An alternation problem names each line and day where the shifts change from one kind to the other; a missing rest problem names the line and day of the day shift that comes too soon after the nights.
@@ -65,7 +68,8 @@ rules:
         when: the cycle's rhythm is checked
         then: { problems: [{ line: 1, day: "W1 Fri", rule: R-RHYTHM-002 }] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 15:15 (F-005 answer 4: a problem, the cycle stays a draft)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-RHYTHM-005
     statement: When no cycle of the chosen length meets the staffing requirement while following the rhythm rules as well as the legal ones, the computation is refused (staffing_cannot_be_met), as for the legal rules.
@@ -77,4 +81,5 @@ rules:
         when: the cycle is computed
         then: { computed: true, rhythm_problems: [] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 15:15 (F-005 answer 7: refuse)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
