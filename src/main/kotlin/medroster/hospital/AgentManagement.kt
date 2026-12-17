@@ -94,6 +94,25 @@ class AgentManagement(private val store: HospitalStore, private val accounts: Ag
         }
     }
 
+    /**
+     * The existing agents the user could add to the service, to suggest when
+     * adding one: agents without a service, and for an admin also the agents
+     * of other services. Agents already in the service are left out.
+     */
+    // @rule R-AGENT-012
+    fun agentSuggestions(actor: User, serviceId: String): Outcome<List<Agent>> {
+        // @rule R-ACCESS-007 only the people who may add agents to the service
+        val service = when (val s = serviceToAddTo(actor, serviceId)) {
+            is Outcome.Done -> s.value
+            else -> return s.refusal()
+        }
+        return Outcome.Done(
+            store.agents()
+                .filter { it.serviceId == null || (it.serviceId != service.id && AccessPolicy.canTransferAgents(actor)) }
+                .sortedWith(compareBy({ it.lastName.lowercase() }, { it.firstName.lowercase() }, { it.email.lowercase() })),
+        )
+    }
+
     // @rule R-AGENT-004 the agent leaves any previous service
     private fun move(agent: Agent, service: Service): Outcome<AgentAdded> {
         val moved = agent.copy(serviceId = service.id)

@@ -112,6 +112,8 @@ export const hospitalApi = {
   agents: (serviceId: string) => api<Agent[]>(`/api/services/${serviceId}/agents`),
   createAgent: (serviceId: string, a: AgentInput) =>
     api<AgentAdded>(`/api/services/${serviceId}/agents`, { method: 'POST', ...json(a) }),
+  /** The existing agents the user could add to the service (R-AGENT-012). */
+  agentSuggestions: (serviceId: string) => api<Agent[]>(`/api/services/${serviceId}/agents/suggestions`),
   addExistingAgent: (serviceId: string, email: string) =>
     api<AgentAdded>(`/api/services/${serviceId}/agents/existing`, { method: 'POST', ...json({ email }) }),
   updateAgent: (id: string, a: AgentInput) => api<Agent>(`/api/agents/${id}`, { method: 'PATCH', ...json(a) }),

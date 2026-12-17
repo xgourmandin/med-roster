@@ -111,6 +111,10 @@ fun Route.agentRoutes(agents: AgentManagement) = authenticate(AUTH) {
                 success = { HttpStatusCode.Created },
             ) { it.toDto() }
         }
+        // The existing agents the user could add here, with their current service.
+        get("/suggestions") {
+            call.respondAgentOutcome(agents.agentSuggestions(call.user(), call.parameters["id"]!!)) { list -> list.map { it.toDto() } }
+        }
         // An existing agent, by email.
         post("/existing") {
             val dto = call.receive<ExistingAgentDto>()

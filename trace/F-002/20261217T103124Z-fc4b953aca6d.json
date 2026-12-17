@@ -1,0 +1,449 @@
+{
+  "schema": 1,
+  "feature": "F-002",
+  "intent": "Let the people allowed to manage a service's agents add agents to that service, recording on each agent the facts the work-time rules later depend on, so the service's rosters can be computed for them.",
+  "contexts": [
+    "fph_agent"
+  ],
+  "spec_hash": "57e297e2839c3e755580df9273d1d6cbe28c3d6f5f0024187ecd14d752433fcb",
+  "recorded_at": "2026-12-17T10:31:24Z",
+  "parent_commit": "1c50dcc910366d0dbbb4819cd457d92bf4ab4c1c",
+  "ok": true,
+  "rules": [
+    {
+      "id": "R-ACCESS-001",
+      "kind": "invariant",
+      "fingerprint": "83212468d42a5536",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:6",
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:47",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:128",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:55",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:71"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:14",
+          "name": "R-ACCESS-001 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:26",
+          "name": "R-ACCESS-001 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-ACCESS-002",
+      "kind": "invariant",
+      "fingerprint": "f6d3dda9e49f98ef",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:36",
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:48",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:33",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:129"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:40",
+          "name": "R-ACCESS-002 examples 1, 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-ACCESS-007",
+      "kind": "invariant",
+      "fingerprint": "8103be3dd089789e",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:35",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:28",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:104"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:57",
+          "name": "R-ACCESS-007 examples 1, 4 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:71",
+          "name": "R-ACCESS-007 examples 2, 3 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-001",
+      "kind": "invariant",
+      "fingerprint": "6a84eac895f3b76a",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:185",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:213",
+        "src/main/kotlin/medroster/hospital/Model.kt:165",
+        "src/main/kotlin/medroster/hospital/Model.kt:184",
+        "src/main/kotlin/medroster/hospital/Model.kt:205"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:88",
+          "name": "R-AGENT-001 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-002",
+      "kind": "invariant",
+      "fingerprint": "2472060ee89fc773",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:34",
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:46",
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:59",
+        "src/main/kotlin/medroster/hospital/Model.kt:199"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:102",
+          "name": "R-AGENT-002 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:117",
+          "name": "R-AGENT-002 examples 2, 3, 4 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-003",
+      "kind": "invariant",
+      "fingerprint": "531af4c039188473",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:82",
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:42"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:134",
+          "name": "R-AGENT-003 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:148",
+          "name": "R-AGENT-003 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-004",
+      "kind": "invariant",
+      "fingerprint": "2280afae9a969b74",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:88",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:116",
+        "src/main/kotlin/medroster/hospital/Model.kt:185",
+        "src/main/kotlin/medroster/hospital/Model.kt:194"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:163",
+          "name": "R-AGENT-004 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-005",
+      "kind": "invariant",
+      "fingerprint": "120736b0a6476dae",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:44",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:74",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:88"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:179",
+          "name": "R-AGENT-005 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:193",
+          "name": "R-AGENT-005 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-006",
+      "kind": "invariant",
+      "fingerprint": "e95c76fbcd13e0a9",
+      "tags": [
+        "src/main/kotlin/medroster/api/SupabaseAgentAccounts.kt:20",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:7",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:45",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:57",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:69",
+        "src/main/kotlin/medroster/hospital/Model.kt:186"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:210",
+          "name": "R-AGENT-006 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-007",
+      "kind": "invariant",
+      "fingerprint": "f3f8dfd7dd01d413",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:82",
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:26",
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:43"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:226",
+          "name": "R-AGENT-007 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-008",
+      "kind": "invariant",
+      "fingerprint": "359fc2fa1bd2901b",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:46",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:75",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:156",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:165",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:325",
+        "src/main/kotlin/medroster/hospital/Model.kt:225"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:242",
+          "name": "R-AGENT-008 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-009",
+      "kind": "invariant",
+      "fingerprint": "03502e8533eca5bb",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:68",
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:90"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:259",
+          "name": "R-AGENT-009 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:274",
+          "name": "R-AGENT-009 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-010",
+      "kind": "invariant",
+      "fingerprint": "a2c3ffcb020c038b",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:86"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:290",
+          "name": "R-AGENT-010 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-011",
+      "kind": "invariant",
+      "fingerprint": "74ee21fa87a05d19",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:22",
+        "src/main/kotlin/medroster/hospital/AgentRules.kt:49",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:216"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:307",
+          "name": "R-AGENT-011 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:320",
+          "name": "R-AGENT-011 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-AGENT-012",
+      "kind": "invariant",
+      "fingerprint": "5c8f2c5abe0b0da8",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AgentManagement.kt:102"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:335",
+          "name": "R-AGENT-012 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:349",
+          "name": "R-AGENT-012 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:362",
+          "name": "R-AGENT-012 example 3 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SERVICE-002",
+      "kind": "invariant",
+      "fingerprint": "68510d9e634354e1",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Model.kt:88",
+        "src/main/kotlin/medroster/hospital/Model.kt:187"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:377",
+          "name": "R-SERVICE-002 example 1 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SERVICE-006",
+      "kind": "invariant",
+      "fingerprint": "06c7f19a09fb8c4c",
+      "tags": [
+        "src/main/kotlin/medroster/api/ServiceRoutes.kt:193",
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:129",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:214"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:392",
+          "name": "R-SERVICE-006 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-002.feature:410",
+          "name": "R-SERVICE-006 example 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-SERVICE-010",
+      "kind": "invariant",
+      "fingerprint": "de885c864c027806",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Model.kt:89",
+        "src/main/kotlin/medroster/hospital/Model.kt:188"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-002.feature:425",
+          "name": "R-SERVICE-010 example 1 in fph_agent"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "result": "passed",
+    "commands": [
+      {
+        "command": "mise exec -- ./gradlew test --console=plain",
+        "result": "passed",
+        "exit_code": 0
+      }
+    ]
+  },
+  "verdicts": [
+    {
+      "rule": "R-ACCESS-001",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AccessPolicy.kt:8 - canConfigure is admin-only; canManageAgent:49 lets admin manage any agent"
+    },
+    {
+      "rule": "R-ACCESS-002",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AccessPolicy.kt:49 - cadre manages an agent only if their service lists them in cadreIds"
+    },
+    {
+      "rule": "R-ACCESS-007",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AccessPolicy.kt:37 - admin any service, cadre own services, agent never; enforced in AgentManagement.kt:25"
+    },
+    {
+      "rule": "R-AGENT-001",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Model.kt:184 - Agent and details() record all agent_fields"
+    },
+    {
+      "rule": "R-AGENT-002",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentRules.kt:34 - first/last name, email, corps mandatory; fullTime defaults true, others unset"
+    },
+    {
+      "rule": "R-AGENT-003",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentRules.kt:44 - duplicate email refused before corps check"
+    },
+    {
+      "rule": "R-AGENT-004",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Model.kt:194 - single nullable serviceId; move() replaces it"
+    },
+    {
+      "rule": "R-AGENT-005",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentManagement.kt:47 - creates new agent (created=true) or moves an unassigned one at :89 (created=false)"
+    },
+    {
+      "rule": "R-AGENT-006",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentManagement.kt:58 - sign-in account by email, user inserted with Role.AGENT"
+    },
+    {
+      "rule": "R-AGENT-007",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentRules.kt:27 - sameEmail ignores case, used for uniqueness and lookup"
+    },
+    {
+      "rule": "R-AGENT-008",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:165 - rosters freeze agent ids at computation; next roster uses current agents"
+    },
+    {
+      "rule": "R-AGENT-009",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentManagement.kt:91 - only admin transfers from another service; cadre gets agent_in_another_service"
+    },
+    {
+      "rule": "R-AGENT-010",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentManagement.kt:87 - already in service returns changed=false without saving"
+    },
+    {
+      "rule": "R-AGENT-011",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentRules.kt:23 - fixed CORPS set, other values refused invalid_corps at :50"
+    },
+    {
+      "rule": "R-AGENT-012",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AgentManagement.kt:103 - gated by canAddAgentsTo; unassigned for cadre, plus other services for admin, excludes target service"
+    },
+    {
+      "rule": "R-SERVICE-002",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Model.kt:195 - team is a per-agent field"
+    },
+    {
+      "rule": "R-SERVICE-006",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:130 - needs confirmation; deletes rosters; keeps agents with serviceId null"
+    },
+    {
+      "rule": "R-SERVICE-010",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Model.kt:196 - workPattern is a per-agent field"
+    }
+  ]
+}

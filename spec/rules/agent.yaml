@@ -185,4 +185,5 @@ rules:
         when: the user looks for an existing agent to add to pediatrie
         then: { allowed: false }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 (project chat: autocomplete the email when adding an existing agent); who sees which agents is Claude's reading from R-AGENT-005/009, to confirm" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
