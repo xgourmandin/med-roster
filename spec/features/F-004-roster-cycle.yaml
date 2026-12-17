@@ -1,0 +1,96 @@
+feature:
+  id: F-004
+  intent: Let admins and a service's cadres de santé create a valid work cycle (a rotating pattern of shifts and rest days over a fixed number of weeks) for the service and assign agents to it at a starting week, the way mainstream rostering apps model rotating rosters, the cycle being checked against the working-time and rest rules.
+  # Contexts listed are the ones that change what a valid cycle is: the base
+  # rules and the 11 h daily rest agreement (R-REST-002). Annualisation is
+  # not a context here: an annualised service has no cycle at all
+  # (R-CYCLE-013, checked as an invariant), so running the cycle examples
+  # with annualised = true would contradict them. Agent contexts (night team,
+  # part time...) act through the agents assigned to the cycle.
+  contexts:
+    - fph_agent
+    - repos_quotidien_11h
+  decision_points:
+    # who and where
+    - cycle_scope
+    - cycle_config_roles
+    - cycles_per_service
+    - cycle_length_set_where
+    # what a cycle is
+    - cycle_fields
+    - cycle_min_weeks
+    - cycle_max_weeks
+    - cycle_start_weekday
+    - cycle_day_content
+    - cycle_shifts_per_day_max
+    - cycle_rotation_model
+    - cycle_generation
+    - cycle_line_corps
+    - cycle_line_count_set_by
+    - cycle_line_night_only
+    # assigning agents
+    - cycle_agent_assignment
+    - cycles_per_agent
+    - night_team_agent_shifts
+    - day_team_agent_night_only_line
+    - cycle_part_time_agents
+    # validity checks on the cycle, repeated end to start
+    - cycle_validation_timing
+    - cycle_save_when_invalid
+    - cycle_validation_wraps_around
+    - cycle_validation_per_starting_line
+    - cycle_night_only_rotations_count
+    - rest_day_definition
+    - cycle_shift_hours_counted
+    - min_daily_rest_hours
+    - min_weekly_rest_hours
+    - rest_days_per_two_weeks
+    - min_consecutive_rest_days
+    - consecutive_rest_includes_sunday
+    - rest_days_window
+    - max_hours_rolling_7_days_incl_overtime
+    - max_weekly_hours_excl_overtime
+    - max_average_weekly_hours_over_cycle
+    - cycle_target_average_weekly_hours
+    - cycle_staffing_coverage_check
+    - cycle_allowed_when_annualised
+    - service_annualised_while_cycle_exists
+    - cycle_problem_location
+    # changes
+    - cycle_change_applies_to
+    - cycle_deletion_when_used
+  rules:
+    - R-SHIFT-010
+    - R-CYCLE-001
+    - R-REST-001
+    - R-REST-002
+    - R-REST-003
+    - R-REST-004
+    - R-REST-005
+    - R-WEEKLY-001
+    - R-WEEKLY-002
+    - R-WEEKLY-003
+    - R-CYCLE-004
+    - R-CYCLE-005
+    - R-CYCLE-006
+    - R-CYCLE-007
+    - R-CYCLE-008
+    - R-CYCLE-010
+    - R-CYCLE-011
+    - R-CYCLE-012
+    - R-CYCLE-013
+    - R-CYCLE-014
+    - R-CYCLE-015
+    - R-CYCLE-016
+    - R-CYCLE-017
+    - R-CYCLE-018
+    - R-CYCLE-019
+    - R-CYCLE-020
+    - R-CYCLE-021
+    - R-CYCLE-022
+    - R-CYCLE-023
+    - R-CYCLE-024
+    - R-CYCLE-026
+    - R-CYCLE-027
+    - R-CYCLE-028
+  open_questions: []

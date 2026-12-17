@@ -64,6 +64,14 @@ object AccessPolicy {
         Role.AGENT -> false
     }
 
+    /** Admins create and change the cycle of any service; a cadre de santé that of their own services. */
+    // @rule R-CYCLE-005
+    fun canConfigureCycle(user: User, service: Service): Boolean = when (user.role) {
+        Role.ADMIN -> true
+        Role.CADRE_DE_SANTE -> user.id in service.cadreIds
+        Role.AGENT -> false
+    }
+
     /** Only admins move an agent straight from one service to another. */
     // @rule R-AGENT-009
     fun canTransferAgents(user: User): Boolean = user.role == Role.ADMIN

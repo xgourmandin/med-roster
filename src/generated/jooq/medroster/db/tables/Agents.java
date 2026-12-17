@@ -12,6 +12,7 @@ import java.util.UUID;
 import medroster.db.Keys;
 import medroster.db.Public;
 import medroster.db.tables.AppUsers.AppUsersPath;
+import medroster.db.tables.CycleAssignments.CycleAssignmentsPath;
 import medroster.db.tables.RosterAgents.RosterAgentsPath;
 import medroster.db.tables.Rosters.RostersPath;
 import medroster.db.tables.Services.ServicesPath;
@@ -217,6 +218,19 @@ public class Agents extends TableImpl<AgentsRecord> {
             _appUsers = new AppUsersPath(this, Keys.AGENTS__AGENTS_USER_FKEY, null);
 
         return _appUsers;
+    }
+
+    private transient CycleAssignmentsPath _cycleAssignments;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.cycle_assignments</code> table
+     */
+    public CycleAssignmentsPath cycleAssignments() {
+        if (_cycleAssignments == null)
+            _cycleAssignments = new CycleAssignmentsPath(this, null, Keys.CYCLE_ASSIGNMENTS__CYCLE_ASSIGNMENTS_AGENT_ID_FKEY.getInverseKey());
+
+        return _cycleAssignments;
     }
 
     private transient RosterAgentsPath _rosterAgents;

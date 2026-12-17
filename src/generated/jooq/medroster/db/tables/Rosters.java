@@ -23,6 +23,7 @@ import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
 import org.jooq.InverseForeignKey;
+import org.jooq.JSONB;
 import org.jooq.Name;
 import org.jooq.Path;
 import org.jooq.PlainSQL;
@@ -83,6 +84,11 @@ public class Rosters extends TableImpl<RostersRecord> {
      * The column <code>public.rosters.night_period</code>.
      */
     public final TableField<RostersRecord, String> NIGHT_PERIOD = createField(DSL.name("night_period"), SQLDataType.CLOB.nullable(false), this, "");
+
+    /**
+     * The column <code>public.rosters.cycle</code>.
+     */
+    public final TableField<RostersRecord, JSONB> CYCLE = createField(DSL.name("cycle"), SQLDataType.JSONB, this, "");
 
     private Rosters(Name alias, Table<RostersRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);

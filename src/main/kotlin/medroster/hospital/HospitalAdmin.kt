@@ -67,6 +67,10 @@ class HospitalAdmin(private val store: HospitalStore) {
         }
     }
 
+    companion object {
+        const val SERVICE_HAS_A_CYCLE = "service_has_a_cycle"
+    }
+
     /** Replaces a service's details with [change] applied to them. */
     // @rule R-ACCESS-001
     // @rule R-ACCESS-003
@@ -76,6 +80,10 @@ class HospitalAdmin(private val store: HospitalStore) {
             val current = store.service(id) ?: return@transaction Outcome.NotFound
             val draft = change(ServiceRules.toDraft(current))
             if (!onlyCadres(draft)) return@transaction Outcome.Rejected("not_a_cadre_de_sante")
+            // @rule R-CYCLE-028 a service with a cycle is made annualised only once its cycle is deleted
+            if (draft.annualised == true && !current.annualised && store.cycleOfService(id) != null) {
+                return@transaction Outcome.Rejected(SERVICE_HAS_A_CYCLE)
+            }
             when (val v = ServiceRules.validate(id, draft, store.services())) {
                 is Validated.Invalid -> Outcome.Rejected(v.rejection.code)
                 is Validated.Valid -> {
@@ -164,10 +172,11 @@ class HospitalAdmin(private val store: HospitalStore) {
     // @rule R-SERVICE-007
     // @rule R-AGENT-008
     // @rule R-SHIFT-013
+    // @rule R-CYCLE-014 with the service's cycle at that time
     fun recordComputedRoster(serviceId: String, period: YearMonth): Roster? {
         val nightPeriod = nightPeriodForNextRoster(serviceId) ?: return null
         val agentIds = agentsForNextRoster(serviceId).map { it.id }.toSet()
-        val roster = Roster(store.newId(), serviceId, period, nightPeriod, agentIds, shiftTypesForNextRoster(serviceId))
+        val roster = Roster(store.newId(), serviceId, period, nightPeriod, agentIds, shiftTypesForNextRoster(serviceId), store.cycleOfService(serviceId))
         store.insertRoster(roster)
         return roster
     }

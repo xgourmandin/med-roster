@@ -9,11 +9,13 @@ import java.util.List;
 
 import medroster.db.tables.Agents;
 import medroster.db.tables.AppUsers;
+import medroster.db.tables.CycleAssignments;
 import medroster.db.tables.HospitalConfiguration;
 import medroster.db.tables.RosterAgents;
 import medroster.db.tables.RosterShiftTypes;
 import medroster.db.tables.Rosters;
 import medroster.db.tables.ServiceCadres;
+import medroster.db.tables.ServiceCycles;
 import medroster.db.tables.Services;
 import medroster.db.tables.ShiftStaffing;
 import medroster.db.tables.ShiftTypes;
@@ -48,6 +50,11 @@ public class Public extends SchemaImpl {
     public final AppUsers APP_USERS = AppUsers.APP_USERS;
 
     /**
+     * The table <code>public.cycle_assignments</code>.
+     */
+    public final CycleAssignments CYCLE_ASSIGNMENTS = CycleAssignments.CYCLE_ASSIGNMENTS;
+
+    /**
      * The table <code>public.hospital_configuration</code>.
      */
     public final HospitalConfiguration HOSPITAL_CONFIGURATION = HospitalConfiguration.HOSPITAL_CONFIGURATION;
@@ -71,6 +78,11 @@ public class Public extends SchemaImpl {
      * The table <code>public.service_cadres</code>.
      */
     public final ServiceCadres SERVICE_CADRES = ServiceCadres.SERVICE_CADRES;
+
+    /**
+     * The table <code>public.service_cycles</code>.
+     */
+    public final ServiceCycles SERVICE_CYCLES = ServiceCycles.SERVICE_CYCLES;
 
     /**
      * The table <code>public.services</code>.
@@ -105,11 +117,13 @@ public class Public extends SchemaImpl {
         return Arrays.asList(
             Agents.AGENTS,
             AppUsers.APP_USERS,
+            CycleAssignments.CYCLE_ASSIGNMENTS,
             HospitalConfiguration.HOSPITAL_CONFIGURATION,
             RosterAgents.ROSTER_AGENTS,
             RosterShiftTypes.ROSTER_SHIFT_TYPES,
             Rosters.ROSTERS,
             ServiceCadres.SERVICE_CADRES,
+            ServiceCycles.SERVICE_CYCLES,
             Services.SERVICES,
             ShiftStaffing.SHIFT_STAFFING,
             ShiftTypes.SHIFT_TYPES

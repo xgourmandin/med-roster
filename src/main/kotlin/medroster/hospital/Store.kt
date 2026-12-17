@@ -33,6 +33,12 @@ interface HospitalStore {
     /** Replaces all the service's shift types (and their staffing) with [shiftTypes]. */
     fun replaceShiftTypes(serviceId: String, shiftTypes: List<ShiftType>)
 
+    /** The service's work cycle, if it has one. */
+    fun cycleOfService(serviceId: String): Cycle?
+    /** Inserts or replaces the service's cycle, with its assignments. */
+    fun saveCycle(cycle: Cycle)
+    fun deleteCycle(serviceId: String)
+
     fun rostersOfService(serviceId: String): List<Roster>
     fun insertRoster(roster: Roster)
     fun deleteRosters(ids: Collection<String>)
@@ -46,6 +52,7 @@ class InMemoryHospitalStore : HospitalStore {
     private val agents = LinkedHashMap<String, Agent>()
     private val rosters = LinkedHashMap<String, Roster>()
     private val shiftTypes = LinkedHashMap<String, List<ShiftType>>()
+    private val cycles = LinkedHashMap<String, Cycle>()
 
     fun addUser(user: User) {
         users[user.id] = user
@@ -74,6 +81,7 @@ class InMemoryHospitalStore : HospitalStore {
     override fun deleteService(id: String) {
         services.remove(id)
         shiftTypes.remove(id)
+        cycles.remove(id)
     }
 
     override fun agents(): List<Agent> = agents.values.toList()
@@ -86,6 +94,14 @@ class InMemoryHospitalStore : HospitalStore {
     override fun shiftTypesOfService(serviceId: String): List<ShiftType> = shiftTypes[serviceId].orEmpty()
     override fun replaceShiftTypes(serviceId: String, shiftTypes: List<ShiftType>) {
         this.shiftTypes[serviceId] = shiftTypes.toList()
+    }
+
+    override fun cycleOfService(serviceId: String): Cycle? = cycles[serviceId]
+    override fun saveCycle(cycle: Cycle) {
+        cycles[cycle.serviceId] = cycle
+    }
+    override fun deleteCycle(serviceId: String) {
+        cycles.remove(serviceId)
     }
 
     override fun rostersOfService(serviceId: String): List<Roster> = rosters.values.filter { it.serviceId == serviceId }

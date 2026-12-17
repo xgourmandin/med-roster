@@ -1,0 +1,977 @@
+{
+  "schema": 1,
+  "feature": "F-004",
+  "intent": "Let admins and a service's cadres de santé create a valid work cycle (a rotating pattern of shifts and rest days over a fixed number of weeks) for the service and assign agents to it at a starting week, the way mainstream rostering apps model rotating rosters, the cycle being checked against the working-time and rest rules.",
+  "contexts": [
+    "fph_agent",
+    "repos_quotidien_11h"
+  ],
+  "spec_hash": "d4123253ad6308ce2e0574a973a1889f34c4bec98440fe381f11acf2008c3332",
+  "recorded_at": "2026-12-17T15:01:42Z",
+  "parent_commit": "e6dc1a500359f7424a39b7cefe24159c5d75ea0a",
+  "ok": true,
+  "rules": [
+    {
+      "id": "R-CYCLE-001",
+      "kind": "contextual",
+      "fingerprint": "06b0da2cf21fedbc",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:140",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:233"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:14",
+          "name": "R-CYCLE-001 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:27",
+          "name": "R-CYCLE-001 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-004",
+      "kind": "invariant",
+      "fingerprint": "6a5e246f07ab6775",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:34",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:377",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:392",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:123",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:144",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:217"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:43",
+          "name": "R-CYCLE-004 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:56",
+          "name": "R-CYCLE-004 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:69",
+          "name": "R-CYCLE-004 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:83",
+          "name": "R-CYCLE-004 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-005",
+      "kind": "invariant",
+      "fingerprint": "2837fa8a1b5fa101",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/AccessPolicy.kt:68",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:36",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:130"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:99",
+          "name": "R-CYCLE-005 examples 1, 2, 3 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:114",
+          "name": "R-CYCLE-005 examples 1, 2, 3 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-006",
+      "kind": "invariant",
+      "fingerprint": "a2ac42655e7fb597",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:147",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:247"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:132",
+          "name": "R-CYCLE-006 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:146",
+          "name": "R-CYCLE-006 example 1 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-007",
+      "kind": "invariant",
+      "fingerprint": "4d0cdae0c66245e0",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:112",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:9",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:251",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:300"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:163",
+          "name": "R-CYCLE-007 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:177",
+          "name": "R-CYCLE-007 examples 3, 4 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:192",
+          "name": "R-CYCLE-007 examples 1, 2 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:207",
+          "name": "R-CYCLE-007 examples 3, 4 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-008",
+      "kind": "invariant",
+      "fingerprint": "21883b018a822a68",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:61",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:171"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:225",
+          "name": "R-CYCLE-008 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:237",
+          "name": "R-CYCLE-008 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:250",
+          "name": "R-CYCLE-008 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:263",
+          "name": "R-CYCLE-008 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-010",
+      "kind": "invariant",
+      "fingerprint": "fa603b0b2b3d4f97",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:278",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:365"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:279",
+          "name": "R-CYCLE-010 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:294",
+          "name": "R-CYCLE-010 example 1 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-011",
+      "kind": "invariant",
+      "fingerprint": "e9a6e6ba0f7e20b6",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:151"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:312",
+          "name": "R-CYCLE-011 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:325",
+          "name": "R-CYCLE-011 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-012",
+      "kind": "invariant",
+      "fingerprint": "3c2ab3b3f789146d",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:182",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:321"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:341",
+          "name": "R-CYCLE-012 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:354",
+          "name": "R-CYCLE-012 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:368",
+          "name": "R-CYCLE-012 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:382",
+          "name": "R-CYCLE-012 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-013",
+      "kind": "invariant",
+      "fingerprint": "ae65adaa02aa6070",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:86",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:109",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:141",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:222",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:237"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:399",
+          "name": "R-CYCLE-013 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:412",
+          "name": "R-CYCLE-013 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:424",
+          "name": "R-CYCLE-013 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:438",
+          "name": "R-CYCLE-013 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-014",
+      "kind": "invariant",
+      "fingerprint": "0d3fc3b6140dc753",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:175",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:423",
+        "src/main/kotlin/medroster/hospital/Model.kt:227",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:131",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:162",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:219"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:453",
+          "name": "R-CYCLE-014 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:468",
+          "name": "R-CYCLE-014 example 1 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-015",
+      "kind": "invariant",
+      "fingerprint": "ffdd02603448c5be",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:24",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:262",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:77",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:103",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:118"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:486",
+          "name": "R-CYCLE-015 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:499",
+          "name": "R-CYCLE-015 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:512",
+          "name": "R-CYCLE-015 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:526",
+          "name": "R-CYCLE-015 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-016",
+      "kind": "invariant",
+      "fingerprint": "94c7fc24eefe8446",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:16",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:27",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:216",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:244",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:183",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:195"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:542",
+          "name": "R-CYCLE-016 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:559",
+          "name": "R-CYCLE-016 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:573",
+          "name": "R-CYCLE-016 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:591",
+          "name": "R-CYCLE-016 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-017",
+      "kind": "invariant",
+      "fingerprint": "1a92c6ca59235b3c",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:17",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:242",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:62",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:172"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:608",
+          "name": "R-CYCLE-017 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:621",
+          "name": "R-CYCLE-017 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:635",
+          "name": "R-CYCLE-017 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:649",
+          "name": "R-CYCLE-017 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-018",
+      "kind": "invariant",
+      "fingerprint": "d942dc9bcd8b89fd",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:25",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:78"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:666",
+          "name": "R-CYCLE-018 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:683",
+          "name": "R-CYCLE-018 example 1 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-019",
+      "kind": "invariant",
+      "fingerprint": "27c6c3593e417b1c",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:161",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:94",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:444",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:455"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:703",
+          "name": "R-CYCLE-019 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:717",
+          "name": "R-CYCLE-019 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-020",
+      "kind": "invariant",
+      "fingerprint": "7b2c90aa7fc09a59",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:104",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:110",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:46",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:124",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:218"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:734",
+          "name": "R-CYCLE-020 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:747",
+          "name": "R-CYCLE-020 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:760",
+          "name": "R-CYCLE-020 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:774",
+          "name": "R-CYCLE-020 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-021",
+      "kind": "invariant",
+      "fingerprint": "46c4e58f2c1b41ad",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:18",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:309",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:63",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:173"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:790",
+          "name": "R-CYCLE-021 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:802",
+          "name": "R-CYCLE-021 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:815",
+          "name": "R-CYCLE-021 examples 3, 4 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:829",
+          "name": "R-CYCLE-021 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:842",
+          "name": "R-CYCLE-021 example 2 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:856",
+          "name": "R-CYCLE-021 examples 3, 4 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-022",
+      "kind": "invariant",
+      "fingerprint": "6ccd0243db658e35",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:19",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:35",
+        "src/main/kotlin/medroster/hospital/JooqHospitalStore.kt:392"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:873",
+          "name": "R-CYCLE-022 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:885",
+          "name": "R-CYCLE-022 example 1 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-023",
+      "kind": "invariant",
+      "fingerprint": "56c2a6df2cfa9ee4",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:220",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:279",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:358"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:900",
+          "name": "R-CYCLE-023 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:914",
+          "name": "R-CYCLE-023 example 1 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-024",
+      "kind": "invariant",
+      "fingerprint": "2a065d4fdf8fa02d",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:26",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:36",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:235",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:79"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:931",
+          "name": "R-CYCLE-024 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:943",
+          "name": "R-CYCLE-024 example 1 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-026",
+      "kind": "invariant",
+      "fingerprint": "03421f884d68e326",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:123",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:208",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:350"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:958",
+          "name": "R-CYCLE-026 examples 1, 2, 3 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:973",
+          "name": "R-CYCLE-026 examples 1, 2, 3 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-027",
+      "kind": "invariant",
+      "fingerprint": "60fcaeab2f66d614",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:84",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:277",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:80",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:102"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:991",
+          "name": "R-CYCLE-027 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1006",
+          "name": "R-CYCLE-027 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-CYCLE-028",
+      "kind": "invariant",
+      "fingerprint": "e4893981854bfe4c",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:83"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1024",
+          "name": "R-CYCLE-028 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1037",
+          "name": "R-CYCLE-028 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1049",
+          "name": "R-CYCLE-028 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1063",
+          "name": "R-CYCLE-028 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-REST-001",
+      "kind": "contextual",
+      "fingerprint": "611f3f2677d75ea4",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:115",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:155",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:161",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:363"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1078",
+          "name": "R-REST-001 examples 1, 2 in fph_agent"
+        }
+      ]
+    },
+    {
+      "id": "R-REST-002",
+      "kind": "contextual",
+      "fingerprint": "7fb8a554e0e45ebb",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:156",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:162",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:364"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1094",
+          "name": "R-REST-002 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-REST-003",
+      "kind": "invariant",
+      "fingerprint": "10814eb3e0768651",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:134",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:167",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:391"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1112",
+          "name": "R-REST-003 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1125",
+          "name": "R-REST-003 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-REST-004",
+      "kind": "invariant",
+      "fingerprint": "ec9486e4fa93a599",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:142",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:189",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:426"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1141",
+          "name": "R-REST-004 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1153",
+          "name": "R-REST-004 examples 2, 3 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1167",
+          "name": "R-REST-004 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1180",
+          "name": "R-REST-004 examples 2, 3 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-REST-005",
+      "kind": "invariant",
+      "fingerprint": "5f1c57aa494e8945",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/Cycles.kt:198",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:203",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:427"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1197",
+          "name": "R-REST-005 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1210",
+          "name": "R-REST-005 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1224",
+          "name": "R-REST-005 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1238",
+          "name": "R-REST-005 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-SHIFT-010",
+      "kind": "invariant",
+      "fingerprint": "035044270dea026a",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:174",
+        "src/main/kotlin/medroster/hospital/ServiceShifts.kt:104",
+        "src/main/kotlin/medroster/hospital/Shifts.kt:139"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1255",
+          "name": "R-SHIFT-010 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1269",
+          "name": "R-SHIFT-010 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-WEEKLY-001",
+      "kind": "invariant",
+      "fingerprint": "dc69760979882fb8",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:128",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:173",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:414"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1286",
+          "name": "R-WEEKLY-001 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1299",
+          "name": "R-WEEKLY-001 example 3 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1312",
+          "name": "R-WEEKLY-001 examples 1, 2 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1326",
+          "name": "R-WEEKLY-001 example 3 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-WEEKLY-002",
+      "kind": "invariant",
+      "fingerprint": "0ab195b20dfd933d",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:132",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:170",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:377"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1342",
+          "name": "R-WEEKLY-002 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1355",
+          "name": "R-WEEKLY-002 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-WEEKLY-003",
+      "kind": "invariant",
+      "fingerprint": "160d68b735caf92a",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:154",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:177",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:181",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:320"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-004.feature:1371",
+          "name": "R-WEEKLY-003 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-004.feature:1386",
+          "name": "R-WEEKLY-003 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "result": "passed",
+    "commands": [
+      {
+        "command": "mise exec -- ./gradlew test --console=plain",
+        "result": "passed",
+        "exit_code": 0
+      }
+    ]
+  },
+  "verdicts": [
+    {
+      "rule": "R-CYCLE-001",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:141-144,234 - 1..12 weeks, refused with cycle_weeks_out_of_range"
+    },
+    {
+      "rule": "R-CYCLE-004",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceCycles.kt:144-145 - second cycle refused with service_already_has_a_cycle; DB unique service_id"
+    },
+    {
+      "rule": "R-CYCLE-005",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/AccessPolicy.kt:69-73 - admin any service, cadre own services, applied in ServiceCycles.kt:37-41"
+    },
+    {
+      "rule": "R-CYCLE-006",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:148,248 - whole weeks from Monday, 7-day lines"
+    },
+    {
+      "rule": "R-CYCLE-007",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:250-252,301-306 - more_than_one_shift_in_a_day refused, unknown_shift_type reported"
+    },
+    {
+      "rule": "R-CYCLE-008",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceCycles.kt:176 - part_time_not_handled"
+    },
+    {
+      "rule": "R-CYCLE-010",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:344-348,366-374 - sequences wrap, daily_rest_between_last_and_first_day"
+    },
+    {
+      "rule": "R-CYCLE-011",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:152 - whole shift length counted"
+    },
+    {
+      "rule": "R-CYCLE-012",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:183 - only the 39 h ceiling, no target"
+    },
+    {
+      "rule": "R-CYCLE-013",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceCycles.kt:87,110,142,223 - service_is_annualised on compute/check/save/roster"
+    },
+    {
+      "rule": "R-CYCLE-014",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/HospitalAdmin.kt recordComputedRoster - roster stores a snapshot of the cycle; delete/update leave rosters unchanged"
+    },
+    {
+      "rule": "R-CYCLE-015",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceCycles.kt:81-120 - solver computes, changeDay re-runs CycleChecker"
+    },
+    {
+      "rule": "R-CYCLE-016",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:217,245 - next line each week with wrap, lines == weeks; one assignment per agent"
+    },
+    {
+      "rule": "R-CYCLE-017",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceCycles.kt:177 - rotation_of_another_corps; Cycles.kt:243 one corps per rotation"
+    },
+    {
+      "rule": "R-CYCLE-018",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/CycleSolver.kt:46-61 - user picks weeks, rotations per corps raised until feasible"
+    },
+    {
+      "rule": "R-CYCLE-019",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:445-467 - exact count per day with weekday/weekend numbers"
+    },
+    {
+      "rule": "R-CYCLE-020",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceCycles.kt:136-159,225 - saved as draft, roster refused with cycle_has_problems"
+    },
+    {
+      "rule": "R-CYCLE-021",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:310-317 and ServiceCycles.kt:178 - night-only lines and night-team assignment"
+    },
+    {
+      "rule": "R-CYCLE-022",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:20-44 and JooqHospitalStore saveCycle - weeks, rotations (corps, night_only, lines) stored"
+    },
+    {
+      "rule": "R-CYCLE-023",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:221,336,359-360 - every starting line, two rounds for odd weeks"
+    },
+    {
+      "rule": "R-CYCLE-024",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:236,258 and CycleSolver.kt:35,180 - per corps, default 0"
+    },
+    {
+      "rule": "R-CYCLE-026",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:209-213 - rest day = no shift starts that day"
+    },
+    {
+      "rule": "R-CYCLE-027",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceCycles.kt:81-120, Cycles.kt:325 - checked before save; average names rotation only (11h context names R-REST-001 per the pack's example)"
+    },
+    {
+      "rule": "R-CYCLE-028",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/HospitalAdmin.kt:83-86 - service_has_a_cycle"
+    },
+    {
+      "rule": "R-REST-001",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:159,163,366-374 - 12 h between consecutive shifts"
+    },
+    {
+      "rule": "R-REST-002",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:159 - 11 h under the agreement, also CycleSolver.kt:107"
+    },
+    {
+      "rule": "R-REST-003",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:168,392-407 - longest rest in the week >= 36 h"
+    },
+    {
+      "rule": "R-REST-004",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:190-195 - 4 rest days, consecutive pair including a Sunday"
+    },
+    {
+      "rule": "R-REST-005",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:199-205,428-436 - fixed fortnights from the cycle start Monday"
+    },
+    {
+      "rule": "R-SHIFT-010",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceCycles.kt:178 - night-team agent only on night-only rotations"
+    },
+    {
+      "rule": "R-WEEKLY-001",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:174,415-423 - every 7-day window, 48 h"
+    },
+    {
+      "rule": "R-WEEKLY-002",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:171,378-388 - 44 h per week"
+    },
+    {
+      "rule": "R-WEEKLY-003",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:178-183,322-326 - average over the rotation's lines, at most 39 h"
+    }
+  ]
+}

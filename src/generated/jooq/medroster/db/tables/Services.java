@@ -16,6 +16,7 @@ import medroster.db.tables.Agents.AgentsPath;
 import medroster.db.tables.AppUsers.AppUsersPath;
 import medroster.db.tables.Rosters.RostersPath;
 import medroster.db.tables.ServiceCadres.ServiceCadresPath;
+import medroster.db.tables.ServiceCycles.ServiceCyclesPath;
 import medroster.db.tables.ShiftTypes.ShiftTypesPath;
 import medroster.db.tables.records.ServicesRecord;
 
@@ -259,6 +260,19 @@ public class Services extends TableImpl<ServicesRecord> {
             _serviceCadres = new ServiceCadresPath(this, null, Keys.SERVICE_CADRES__SERVICE_CADRES_SERVICE_ID_FKEY.getInverseKey());
 
         return _serviceCadres;
+    }
+
+    private transient ServiceCyclesPath _serviceCycles;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.service_cycles</code> table
+     */
+    public ServiceCyclesPath serviceCycles() {
+        if (_serviceCycles == null)
+            _serviceCycles = new ServiceCyclesPath(this, null, Keys.SERVICE_CYCLES__SERVICE_CYCLES_SERVICE_ID_FKEY.getInverseKey());
+
+        return _serviceCycles;
     }
 
     private transient ShiftTypesPath _shiftTypes;

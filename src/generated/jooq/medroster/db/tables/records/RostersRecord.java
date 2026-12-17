@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import medroster.db.tables.Rosters;
 
+import org.jooq.JSONB;
 import org.jooq.Record1;
 import org.jooq.impl.UpdatableRecordImpl;
 
@@ -77,6 +78,20 @@ public class RostersRecord extends UpdatableRecordImpl<RostersRecord> {
         return (String) get(3);
     }
 
+    /**
+     * Setter for <code>public.rosters.cycle</code>.
+     */
+    public void setCycle(JSONB value) {
+        set(4, value);
+    }
+
+    /**
+     * Getter for <code>public.rosters.cycle</code>.
+     */
+    public JSONB getCycle() {
+        return (JSONB) get(4);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -100,13 +115,14 @@ public class RostersRecord extends UpdatableRecordImpl<RostersRecord> {
     /**
      * Create a detached, initialised RostersRecord
      */
-    public RostersRecord(UUID id, UUID serviceId, LocalDate period, String nightPeriod) {
+    public RostersRecord(UUID id, UUID serviceId, LocalDate period, String nightPeriod, JSONB cycle) {
         super(Rosters.ROSTERS);
 
         setId(id);
         setServiceId(serviceId);
         setPeriod(period);
         setNightPeriod(nightPeriod);
+        setCycle(cycle);
         resetTouchedOnNotNull();
     }
 }
