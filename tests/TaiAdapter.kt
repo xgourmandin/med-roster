@@ -1,4 +1,4 @@
-// The tai adapter for F-001, F-002, F-003 and F-004: maps the generated steps (tests/spec/)
+// The tai adapter for F-001 to F-005: maps the generated steps (tests/spec/)
 // onto the real code in medroster.hospital. It holds no expected values: it sets up
 // data through the real use cases, runs them and reports what they returned.
 package tai
@@ -1926,6 +1926,8 @@ val invariants: Map<String, Invariant> = cycleInvariants() + mapOf(
 //   rule), not the coverage check, which needs a staffing requirement (R-CYCLE-019
 //   examples give one).
 // - A cycle computed without a length given is computed over 2 weeks.
+// - "problems" are every line problem the check found, the rhythm rules' (F-005)
+//   included; "rhythm_problems" are those of the rhythm rules alone.
 
 /** One solver for the whole run: it loads OR-Tools' native libraries once. */
 val sharedSolver: CycleSolver by lazy { CycleSolver(secondsPerAttempt = 10.0) }
@@ -2086,6 +2088,7 @@ class CycleSteps(private val w: World, private val facts: Map<String, Any?>, pri
             }
             "the cycle is checked" -> checkCycle()
             "the cycle is computed" -> computeCycle()
+            "the cycle's rhythm is checked" -> checkRhythm()
             "the user changes the day" -> changeDay()
             "the agent is assigned to a cycle line", "the agent is assigned to the rotation" -> assignAgent()
             "the agent's weeks are listed" -> {
@@ -2262,6 +2265,24 @@ class CycleSteps(private val w: World, private val facts: Map<String, Any?>, pri
         val infirmiers = p.rotations.filter { it.corps == "infirmiers" }
         results["infirmiers_lines_per_rotation"] = infirmiers.map { it.lines.size.toLong() }.distinct().singleOrNull()
         results["infirmiers_lines_cover_staffing_every_day"] = p.check.coverageProblems.none { it.corps == "infirmiers" }
+        results["rhythm_problems"] = p.check.lineProblems.filter(::isRhythmProblem).map(::problemFacts)
+    }
+
+    /**
+     * "the cycle's rhythm is checked": the example's rotation, checked with the
+     * real use case; the step reports the rhythm rules' problems (the example
+     * lines are not meant to meet the legal rules or a staffing).
+     */
+    private fun checkRhythm() {
+        val cs = service(shiftTypes = cycleCodes)
+        val rotation = facts["rotation"] as Map<*, *>
+        val weeks = ((facts["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+        val lines = (rotation["lines"] as List<*>).map { cs.line(it as List<*>) }
+        val p = checked(cs, cs.draft(weeks, lines, nightOnly = rotation["night_only"] == true)) ?: return
+        val rhythm = p.check.lineProblems.filter(::isRhythmProblem)
+        ruleCheck(rhythm)
+        results["problems"] = rhythm.map(::problemFacts)
+        results["status"] = p.check.status.code
     }
 
     private fun computeCycle() {
@@ -2349,7 +2370,110 @@ private fun <T> onCycleService(context: String, staffing: Map<*, *>? = null, blo
 
 private fun hoursFact(h: Int): Long = h.toLong()
 
-fun cycleInvariants(): Map<String, Invariant> = mapOf(
+// --- F-005: the rhythm of a cycle --------------------------------------------------------
+
+private fun isRhythmProblem(p: LineProblem): Boolean = p.rule.startsWith("R-RHYTHM-")
+
+/** A random rotation of [weeks] lines of J12, N12 and rest, in the vocabulary of the F-005 examples. */
+private fun rhythmFacts(weeks: Int, lines: List<List<String>>, nightOnly: Boolean): Facts =
+    mapOf("cycle" to mapOf("weeks" to weeks.toLong()), "rotation" to mapOf("lines" to lines, "night_only" to nightOnly))
+
+private fun rhythmArb(): Arb<Facts> = arbitrary {
+    val weeks = Arb.int(1..4).bind()
+    rhythmFacts(weeks, List(weeks) { Arb.line().bind() }, false)
+}
+
+/** Runs "the cycle's rhythm is checked" on [f] and gives its results. */
+private fun rhythmResults(f: Facts, context: String): Map<String, Any?> =
+    LinkedHashMap<String, Any?>().also { CycleSteps(World(), contextFacts(context) + f, it).perform("the cycle's rhythm is checked") }
+
+/** The worked days of a rotation's turn, as (position, code), position = 7 * line + day. */
+private fun workedDays(f: Facts): List<Pair<Int, String>> =
+    ((f["rotation"] as Map<*, *>)["lines"] as List<*>).flatMapIndexed { l, line ->
+        (line as List<*>).mapIndexedNotNull { d, code -> if (code == REST) null else (7 * l + d) to code as String }
+    }
+
+private fun positionFacts(position: Int): Map<String, Any?> =
+    mapOf("line" to (position / 7 + 1).toLong(), "day" to "W${position / 7 + 1} ${dayNames[position % 7]}")
+
+/** Oracle for R-RHYTHM-001: where each run of same-kind shifts starts around the turn (rest skipped, last run joining the first). */
+private fun runStarts(f: Facts): List<Map<String, Any?>> {
+    val worked = workedDays(f)
+    val kinds = worked.map { it.second }
+    return worked.filterIndexed { i, _ -> kinds[i] != kinds[(i + kinds.size - 1) % kinds.size] }.map { positionFacts(it.first) }
+}
+
+/** Oracle for R-RHYTHM-002: day shifts whose previous worked shift is a night started on one of the 2 days before. */
+private fun dayShiftsTooSoon(f: Facts): List<Map<String, Any?>> {
+    val worked = workedDays(f)
+    val days = ((f["cycle"] as Map<*, *>)["weeks"] as Number).toInt() * 7
+    val at = worked.toMap()
+    return worked.filter { (p, code) ->
+        code == "J12" && worked.size > 1 && run {
+            val before = (1..2).map { at[(p - it).mod(days)] }
+            before[0] == "N12" || (before[0] == null && before[1] == "N12")
+        }
+    }.map { positionFacts(it.first) }
+}
+
+private fun found(r: Map<String, Any?>, rule: String): List<Map<*, *>> =
+    (r["problems"] as List<*>).map { it as Map<*, *> }.filter { it["rule"] == rule }.map { it.filterKeys { k -> k != "rule" } }
+
+fun rhythmInvariants(): Map<String, Invariant> = mapOf(
+    "R-RHYTHM-001" to Invariant(
+        arb = rhythmArb(),
+        holds = { f, context ->
+            val starts = runStarts(f)
+            val r = rhythmResults(f, context)
+            val found = found(r, "R-RHYTHM-001")
+            // At most one night run and one day run: no problem; otherwise one problem where each run starts.
+            (if (starts.size <= 2) found.isEmpty() else found.toSet() == starts.toSet() && found.size == starts.size) &&
+                r["allowed"] == (starts.size <= 2 && dayShiftsTooSoon(f).isEmpty())
+        },
+    ),
+    "R-RHYTHM-002" to Invariant(
+        arb = rhythmArb(),
+        holds = { f, context ->
+            found(rhythmResults(f, context), "R-RHYTHM-002") == dayShiftsTooSoon(f)
+        },
+    ),
+    "R-RHYTHM-003" to Invariant(
+        arb = arbitrary {
+            // Night-only rotations hold nights and rest only (R-CYCLE-021), in any order.
+            val weeks = Arb.int(1..4).bind()
+            rhythmFacts(weeks, List(weeks) { Arb.list(Arb.element("N12", REST), 7..7).bind() }, true)
+        },
+        holds = { f, context -> rhythmResults(f, context).let { it["allowed"] == true && it["problems"] == emptyList<Any>() } },
+    ),
+    "R-RHYTHM-004" to Invariant(
+        arb = rhythmArb(),
+        holds = { f, context ->
+            // A rotation set by hand: a rhythm break gives problems naming a line and a day, and the cycle is a draft.
+            val r = rhythmResults(f, context)
+            val problems = (r["problems"] as List<*>).map { it as Map<*, *> }
+            val breaks = runStarts(f).size > 2 || dayShiftsTooSoon(f).isNotEmpty()
+            problems.isNotEmpty() == breaks && problems.all { it["line"] != null && it["day"] != null } && (!breaks || r["status"] == "draft")
+        },
+    ),
+    "R-RHYTHM-005" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                // Day and night staffing, so that mixed rotations hold both kinds of shift.
+                "cycle" to mapOf("weeks" to Arb.int(2..4).bind().toLong()),
+                "shift_types" to mapOf("J12" to "07:00-19:00", "N12" to "19:00-07:00"),
+                "staffing" to mapOf("J12" to mapOf("infirmiers" to Arb.int(1..2).bind().toLong()), "N12" to mapOf("infirmiers" to Arb.int(1..2).bind().toLong())),
+            )
+        },
+        holds = { f, context ->
+            val r = LinkedHashMap<String, Any?>()
+            CycleSteps(World(), contextFacts(context) + f, r).perform("the cycle is computed")
+            // Computed: the cycle follows the rhythm rules. Otherwise refused, with the reason of an unmet staffing.
+            if (r["computed"] == true) r["rhythm_problems"] == emptyList<Any>() && r["problems"] == emptyList<Any>() else r["reason"] == "staffing_cannot_be_met"
+        },
+    ),
+)
+
+fun cycleInvariants(): Map<String, Invariant> = rhythmInvariants() + mapOf(
     "R-CYCLE-004" to Invariant(
         arb = arbitrary { mapOf("service" to mapOf("code" to "CARDIO", "cycle" to mapOf("shift_types" to Arb.subsequence(cycleCodes).bind(), "weeks" to Arb.int(1..12).bind().toLong()))) },
         holds = { f, context ->

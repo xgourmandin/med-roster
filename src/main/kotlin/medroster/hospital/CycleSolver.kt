@@ -24,6 +24,7 @@ sealed interface CycleComputation {
 // @rule R-CYCLE-015 computed from the shift types, the staffing and the rules
 // @rule R-CYCLE-018 the number of rotations is worked out to meet the staffing
 // @rule R-CYCLE-024 the night-only rotations asked for each corps
+// @rule R-RHYTHM-005 no cycle meeting the staffing under the legal and rhythm rules: the computation fails
 class CycleSolver(private val secondsPerAttempt: Double = 20.0, private val maxRotations: Int = 40) {
     init {
         Loader.loadNativeLibraries()
@@ -151,6 +152,8 @@ class CycleSolver(private val secondsPerAttempt: Double = 20.0, private val maxR
                 }
                 model.addBoolOr(sundayPairs.toTypedArray())
             }
+            // @rule R-RHYTHM-003 night-only rotations are not concerned by the rhythm
+            if (r >= nightOnly) rhythm(model, r, days, ::at, setting)
             // @rule R-WEEKLY-003 39 h a week on average over the cycle
             val all = (0 until days).flatMap { t -> at(r, t).map { (id, v) -> v to CycleRules.countedMinutes(setting.shifts.getValue(id).times).toLong() } }
             if (all.isNotEmpty()) {
@@ -182,6 +185,41 @@ class CycleSolver(private val secondsPerAttempt: Double = 20.0, private val maxR
                     List(7) { d -> at(r, 7 * l + d).entries.firstOrNull { solver.booleanValue(it.value) }?.key }
                 },
             )
+        }
+    }
+
+    /**
+     * A mixed rotation keeps one block of nights and one block of days over a
+     * turn of the cycle: each day carries the block it belongs to (rest days
+     * may belong to either), and the block changes at most twice around the
+     * cycle. A day shift comes at least [CycleRhythm.REST_DAYS_AFTER_NIGHTS]
+     * rest days after a night.
+     */
+    // @rule R-RHYTHM-001 at most one night period and one day period per turn of the cycle
+    // @rule R-RHYTHM-002 at least 2 rest days between the last night and the next day shift
+    // @rule R-RHYTHM-004 a computed cycle follows the rhythm rules
+    private fun rhythm(model: CpModel, r: Int, days: Int, at: (Int, Int) -> Map<String, BoolVar>, setting: CycleSetting) {
+        fun kind(id: String) = setting.shifts.getValue(id).kind
+        val night = List(days) { t -> model.newBoolVar("night_block_${r}_$t") }
+        for (t in 0 until days) {
+            for ((id, v) in at(r, t)) {
+                if (kind(id) == ShiftKind.NIGHT) model.addImplication(v, night[t]) else model.addImplication(v, night[t].not())
+            }
+        }
+        val changes = (0 until days).map { t ->
+            model.newBoolVar("block_change_${r}_$t").also { c ->
+                val a = night[t]
+                val b = night[(t + days - 1) % days]
+                // c >= a xor b
+                model.addBoolOr(arrayOf(c, a.not(), b))
+                model.addBoolOr(arrayOf(c, a, b.not()))
+            }
+        }
+        model.addLessOrEqual(LinearExpr.sum(changes.toTypedArray()), 2)
+        for (t in 0 until days) for ((id1, v1) in at(r, t)) if (kind(id1) == ShiftKind.NIGHT) {
+            for (o in 1..CycleRhythm.REST_DAYS_AFTER_NIGHTS) for ((id2, v2) in at(r, t + o)) {
+                if (kind(id2) != ShiftKind.NIGHT) model.addBoolOr(arrayOf(v1.not(), v2.not()))
+            }
         }
     }
 

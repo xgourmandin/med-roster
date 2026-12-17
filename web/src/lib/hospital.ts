@@ -286,6 +286,8 @@ export const cycleProblemLabels: Record<string, string> = {
   fewer_than_4_rest_days: 'moins de 4 jours de repos sur la quinzaine',
   no_consecutive_pair_with_sunday: 'pas de 2 jours de repos consécutifs dont un dimanche sur la quinzaine',
   average_over_39h: 'moyenne hebdomadaire au-delà de 39 h sur le cycle',
+  day_and_night_shifts_alternate: 'alternance jour/nuit : une seule période de nuits et une seule de jours par tour de cycle',
+  fewer_than_2_rest_days_after_nights: 'moins de 2 jours de repos entre les nuits et le jour suivant',
 }
 
 /** A sentence for an API refusal, falling back to its code. */
