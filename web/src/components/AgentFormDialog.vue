@@ -45,8 +45,13 @@ function blank(): AgentInput {
   }
 }
 
-const { id: _id, serviceId: _s, ...initial } = props.agent ?? { id: '', serviceId: null, ...blank() }
-const form = reactive<AgentInput>(initial)
+// Only the agent's own fields: the caller may pass a richer row (the Agents
+// page adds the service), which the API would refuse.
+const form = reactive<AgentInput>(
+  Object.fromEntries(
+    (Object.keys(blank()) as (keyof AgentInput)[]).map((k) => [k, props.agent ? props.agent[k] : blank()[k]]),
+  ) as unknown as AgentInput,
+)
 const pickService = computed(() => !props.agent && !props.serviceId)
 const targetService = ref<string>(props.services?.length === 1 ? props.services[0]!.id : '')
 const saving = ref(false)
