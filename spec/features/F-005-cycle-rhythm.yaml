@@ -1,0 +1,26 @@
+feature:
+  id: F-005
+  intent: Make the computed work cycles sustainable for people, beyond the legal rules, by keeping each agent's day shifts and night shifts in long streaks (at most one night period and one day period per turn of the cycle) instead of alternating days and nights.
+  # Ergonomic rules, not from the regulatory documents: asked by Xavier on
+  # 2026-12-17 15:08. Same contexts as F-004.
+  contexts:
+    - fph_agent
+    - repos_quotidien_11h
+  decision_points:
+    - cycle_rhythm_scope
+    - cycle_rhythm_max_night_periods
+    - cycle_rhythm_max_day_periods
+    - cycle_rhythm_rest_inside_period
+    - cycle_rhythm_applies_to_night_only_rotations
+    - cycle_rhythm_enforcement
+    - cycle_rhythm_rest_days_when_switching
+    - cycle_rhythm_when_staffing_cannot_be_met
+  rules: []
+  open_questions:
+    - "Scope: is the 'one night period, one day period' counted over one full turn of the cycle as an agent follows it (all the lines of their rotation, back to the start), so that the cycle repeats as nights block, days block, nights block...?"
+    - "Rest inside a period: do rest days inside a streak keep it one period (e.g. N N rest N N is one night period), and only a shift of the other kind ends it?"
+    - "Night-only rotations: they hold only nights already; does the rule only concern mixed rotations?"
+    - "Enforcement: is it a hard rule (a cycle edited by hand that breaks it gets a problem and stays a draft, unusable for rosters), or only a rule for the computation, with hand edits free?"
+    - "Switching: should there be a minimum number of rest days between the last night and the first day shift (and the reverse), beyond the legal daily rest? If so, how many?"
+    - "Minimum streak: should a period have a minimum number of shifts, or is 'at most one of each' enough?"
+    - "If no cycle of the chosen length can meet the staffing with this rule, refuse the computation (as today with staffing_cannot_be_met), or compute without it and flag it?"
