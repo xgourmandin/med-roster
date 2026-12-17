@@ -52,3 +52,169 @@ rules:
     source: { type: doc, ref: "docs/inputs/decret_fonction_hospitaliere.pdf, art. 9-1" }
     status: approved
     approved_by: [xgourmandin]
+
+  - id: R-CYCLE-004
+    statement: A service has a single work cycle, saved on the service with its own length in weeks and covering all of the service's shift types, day and night; rosters are computed from it.
+    kind: invariant
+    decision:
+      cycle_scope: service
+      cycles_per_service: 1
+      cycle_length_set_where: on_the_cycle
+    examples:
+      - given: { service: { code: CARDIO, cycle: { weeks: 6, shift_types: [J12, N12] } } }
+        when: the cycle is saved
+        then: { allowed: true, service_cycles: 1 }
+      - given: { service: { code: CARDIO, cycle: { weeks: 6 } } }
+        when: a second cycle is saved for the service
+        then: { allowed: false, reason: service_already_has_a_cycle }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answers 1 and 3: cycle saved on the service, only one cycle covering all shift types because some agents work day and night)" }
+    status: draft
+
+  - id: R-CYCLE-005
+    statement: Both an admin (any service) and a cadre de santé (only the services they are responsible for) can create and change a service's cycle.
+    kind: invariant
+    decision:
+      cycle_config_roles: { admin: any_service, cadre_de_sante: own_services }
+    examples:
+      - given: { user: { role: cadre_de_sante, services: [CARDIO] }, service: CARDIO }
+        when: the user saves the service's cycle
+        then: { allowed: true }
+      - given: { user: { role: cadre_de_sante, services: [CARDIO] }, service: PEDIA }
+        when: the user saves the service's cycle
+        then: { allowed: false }
+      - given: { user: { role: admin }, service: PEDIA }
+        when: the user saves the service's cycle
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 2: same as shift types, R-ACCESS-008)" }
+    status: draft
+
+  - id: R-CYCLE-006
+    statement: A cycle is a whole number of weeks and its first day is a Monday.
+    kind: invariant
+    decision:
+      cycle_start_weekday: monday
+    examples:
+      - given: { cycle: { weeks: 2 } }
+        when: the cycle's days are listed
+        then: { days: 14, first_day: monday, last_day: sunday }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 5; fits R-REST-005)" }
+    status: draft
+
+  - id: R-CYCLE-007
+    statement: Each day of a cycle line holds exactly one of the service's shift types, or rest.
+    kind: invariant
+    decision:
+      cycle_day_content: one_service_shift_type_or_rest
+      cycle_shifts_per_day_max: 1
+    examples:
+      - given: { service_shift_types: [J12, N12], line_day: J12 }
+        when: the cycle is checked
+        then: { allowed: true }
+      - given: { service_shift_types: [J12, N12], line_day: rest }
+        when: the cycle is checked
+        then: { allowed: true }
+      - given: { service_shift_types: [J12, N12], line_day: [J12, N12] }
+        when: the cycle is checked
+        then: { allowed: false, reason: more_than_one_shift_in_a_day }
+      - given: { service_shift_types: [J12, N12], line_day: M7 }
+        when: the cycle is checked
+        then: { allowed: false, reason: unknown_shift_type }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 6)" }
+    status: draft
+
+  - id: R-CYCLE-008
+    statement: Only full-time agents can follow a cycle for now; part-time work is not handled yet.
+    kind: invariant
+    decision:
+      cycle_part_time_agents: not_handled_full_time_only
+    examples:
+      - given: { agent: { full_time: true } }
+        when: the agent is assigned to a cycle line
+        then: { allowed: true }
+      - given: { agent: { full_time: false } }
+        when: the agent is assigned to a cycle line
+        then: { allowed: false, reason: part_time_not_handled }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 9: out of scope for now, full time only)" }
+    status: draft
+
+  - id: R-CYCLE-009
+    statement: A cycle is checked against the working-time and rest rules as soon as it is computed or edited, before it is saved, and every problem found names the line, the day and the rule broken.
+    kind: invariant
+    decision:
+      cycle_validation_timing: on_compute_and_edit_before_save
+    examples:
+      - given: { line: 1, days: { "W1 Mon": N12, "W1 Tue": J12 }, shift_types: { N12: "19:00-07:00", J12: "07:00-19:00" } }
+        when: the cycle is computed
+        then: { problems: [{ line: 1, day: "W1 Tue", rule: R-REST-001 }] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 10: validation right after compute so the user knows before saving)" }
+    status: draft
+
+  - id: R-CYCLE-010
+    statement: Because a cycle repeats, its checks run across the end of the cycle back to its start, as if the last day were followed by the first.
+    kind: invariant
+    decision:
+      cycle_validation_wraps_around: true
+    examples:
+      - given: { cycle: { weeks: 1 }, line: { "W1 Sun": N12, "W1 Mon": J12 }, shift_types: { N12: "19:00-07:00", J12: "07:00-19:00" } }
+        when: the cycle is checked
+        then: { allowed: false, reason: daily_rest_between_last_and_first_day }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 11)" }
+    status: draft
+
+  - id: R-CYCLE-011
+    statement: In a cycle, a shift counts as working time for its full length, from start to end, breaks included.
+    kind: invariant
+    decision:
+      cycle_shift_hours_counted: start_to_end_breaks_included
+    examples:
+      - given: { shift_type: { code: J12, start_time: "07:00", end_time: "19:00" } }
+        when: the shift's hours are counted in the cycle
+        then: { hours: 12 }
+      - given: { shift_type: { code: N10, start_time: "21:00", end_time: "07:00" } }
+        when: the shift's hours are counted in the cycle
+        then: { hours: 10 }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 12)" }
+    status: draft
+
+  - id: R-CYCLE-012
+    statement: A cycle has no target average weekly hours; only the caps apply (R-WEEKLY-001 to 003). Hours above 35 a week are turned into RTT later, outside the cycle.
+    kind: invariant
+    decision:
+      cycle_target_average_weekly_hours: none_caps_only
+    examples:
+      - given: { cycle_weeks: 2, scheduled_hours_per_week: [36, 24] }
+        when: the cycle is checked
+        then: { allowed: true }
+      - given: { cycle_weeks: 2, scheduled_hours_per_week: [36, 48] }
+        when: the cycle is checked
+        then: { allowed: false, reason: average_over_39h }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 13)" }
+    status: draft
+
+  - id: R-CYCLE-013
+    statement: An annualised service (R-CYCLE-003) has no work cycle; annualisation replaces cycles.
+    kind: invariant
+    decision:
+      cycle_allowed_when_annualised: false
+    examples:
+      - given: { service: { annualised: true } }
+        when: a cycle is saved for the service
+        then: { allowed: false, reason: service_is_annualised }
+      - given: { service: { annualised: false } }
+        when: a cycle is saved for the service
+        then: { allowed: true }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 15)" }
+    status: draft
+
+  - id: R-CYCLE-014
+    statement: Changing or deleting a service's cycle does not change rosters already computed, which keep the cycle they were computed with; the change applies from the next roster computed for the service.
+    kind: invariant
+    decision:
+      cycle_change_applies_to: rosters_computed_after_change
+      cycle_deletion_when_used: allowed_existing_rosters_unchanged
+    examples:
+      - given: { service: CARDIO, cycle: { weeks: 6 }, computed_roster: { month: 2027-01, cycle_weeks: 6 } }
+        when: the cadre changes the cycle to 4 weeks and the February roster is computed
+        then: { roster_2027_01_cycle_weeks: 6, roster_2027_02_cycle_weeks: 4 }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 16: same as shift types, R-SHIFT-013)" }
+    status: draft
