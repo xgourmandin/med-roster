@@ -91,6 +91,8 @@ class ServiceCycles(
         }
         val setting = setting(service)
         return when (val computed = solver().compute(valid.weeks, valid.nightOnlyRotations, setting)) {
+            // @rule R-CYCLE-018
+            // @rule R-RHYTHM-005 refused when no cycle meets the staffing under the legal and rhythm rules
             is CycleComputation.Failed -> Outcome.Rejected("staffing_cannot_be_met")
             is CycleComputation.Computed -> Outcome.Done(
                 CycleProposal(valid.weeks, valid.nightOnlyRotations, computed.rotations, CycleChecker.check(valid.weeks, computed.rotations, setting)),

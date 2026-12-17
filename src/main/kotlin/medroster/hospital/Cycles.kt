@@ -293,7 +293,9 @@ object CycleChecker {
     fun lineProblems(weeks: Int, rotations: List<CycleRotation>, setting: CycleSetting): List<LineProblem> =
         rotations.flatMapIndexed { r, rotation ->
             dayContentProblems(r, rotation, setting) + nightOnlyProblems(r, rotation, setting) +
-                averageProblems(r, rotation, setting) + sequenceProblems(r, weeks, rotation, setting)
+                averageProblems(r, rotation, setting) + sequenceProblems(r, weeks, rotation, setting) +
+                // @rule R-RHYTHM-004 a cycle set by hand gets the rhythm problems, and so is a draft
+                CycleRhythm.problems(r, rotation, setting)
         }.distinct().sortedWith(compareBy<LineProblem>({ it.rotation }, { it.line ?: -1 }, { it.day?.value ?: 0 }))
 
     /** Days holding a shift type the service does not have. */

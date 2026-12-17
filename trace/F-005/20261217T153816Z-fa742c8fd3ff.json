@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "feature": "F-005",
+  "intent": "Make the computed work cycles sustainable for people, beyond the legal rules, by keeping each agent's day shifts and night shifts in long streaks (at most one night period and one day period per turn of the cycle) instead of alternating days and nights.",
+  "contexts": [
+    "fph_agent",
+    "repos_quotidien_11h"
+  ],
+  "spec_hash": "16c501a793878a3f6f1b05b518e6faad50fe771aacd58fd0f547dbc61a7c115b",
+  "recorded_at": "2026-12-17T15:38:16Z",
+  "parent_commit": "a192b7a003b73f13e7a10042e8f2b18124e034cb",
+  "ok": true,
+  "rules": [
+    {
+      "id": "R-RHYTHM-001",
+      "kind": "invariant",
+      "fingerprint": "17e3cdbc2c6a64d3",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleRhythm.kt:18",
+        "src/main/kotlin/medroster/hospital/CycleRhythm.kt:28",
+        "src/main/kotlin/medroster/hospital/CycleRhythm.kt:36",
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:198"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-005.feature:14",
+          "name": "R-RHYTHM-001 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-005.feature:28",
+          "name": "R-RHYTHM-001 example 3 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-005.feature:42",
+          "name": "R-RHYTHM-001 examples 1, 2 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-005.feature:57",
+          "name": "R-RHYTHM-001 example 3 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-RHYTHM-002",
+      "kind": "invariant",
+      "fingerprint": "1f9f3f08e29f2025",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleRhythm.kt:15",
+        "src/main/kotlin/medroster/hospital/CycleRhythm.kt:42",
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:199"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-005.feature:74",
+          "name": "R-RHYTHM-002 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-005.feature:88",
+          "name": "R-RHYTHM-002 example 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-005.feature:101",
+          "name": "R-RHYTHM-002 example 1 in repos_quotidien_11h"
+        },
+        {
+          "location": "tests/spec/F-005.feature:116",
+          "name": "R-RHYTHM-002 example 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-RHYTHM-003",
+      "kind": "invariant",
+      "fingerprint": "2ebd8ba56b356efe",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleRhythm.kt:10",
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:155"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-005.feature:132",
+          "name": "R-RHYTHM-003 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-005.feature:145",
+          "name": "R-RHYTHM-003 example 1 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-RHYTHM-004",
+      "kind": "invariant",
+      "fingerprint": "3e5724f548cb32b6",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleRhythm.kt:29",
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:200",
+        "src/main/kotlin/medroster/hospital/Cycles.kt:297"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-005.feature:161",
+          "name": "R-RHYTHM-004 examples 1, 2 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-005.feature:175",
+          "name": "R-RHYTHM-004 examples 1, 2 in repos_quotidien_11h"
+        }
+      ]
+    },
+    {
+      "id": "R-RHYTHM-005",
+      "kind": "invariant",
+      "fingerprint": "1d705d5d3a3eb451",
+      "tags": [
+        "src/main/kotlin/medroster/hospital/CycleSolver.kt:27",
+        "src/main/kotlin/medroster/hospital/ServiceCycles.kt:95"
+      ],
+      "scenarios": [
+        {
+          "location": "tests/spec/F-005.feature:192",
+          "name": "R-RHYTHM-005 example 1 in fph_agent"
+        },
+        {
+          "location": "tests/spec/F-005.feature:207",
+          "name": "R-RHYTHM-005 example 1 in repos_quotidien_11h"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "result": "passed",
+    "commands": [
+      {
+        "command": "mise exec -- ./gradlew test --console=plain",
+        "result": "passed",
+        "exit_code": 0
+      }
+    ]
+  },
+  "verdicts": [
+    {
+      "rule": "R-RHYTHM-001",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/CycleRhythm.kt:33-41 - cyclic kind changes over the full turn, rest skipped, >2 changes raises a problem at each change; solver CycleSolver.kt:201-216 limits block changes to 2"
+    },
+    {
+      "rule": "R-RHYTHM-002",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/CycleRhythm.kt:43-47 - fewer than 2 rest days between last night and next day shift gives a problem on the day shift; solver CycleSolver.kt:219-223 forbids a day shift 1-2 days after a night (wrapping)"
+    },
+    {
+      "rule": "R-RHYTHM-003",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/CycleRhythm.kt:31 and CycleSolver.kt:156 - night-only rotations are skipped by both the check and the solver"
+    },
+    {
+      "rule": "R-RHYTHM-004",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/Cycles.kt:296-298 - rhythm problems join lineProblems (line and day named), which makes the cycle a draft (Cycles.kt:106-107); computed cycles constrained via CycleSolver.kt:156"
+    },
+    {
+      "rule": "R-RHYTHM-005",
+      "verdict": "satisfied",
+      "evidence": "src/main/kotlin/medroster/hospital/ServiceCycles.kt:94-96 - solver failure under legal+rhythm constraints is rejected as staffing_cannot_be_met"
+    }
+  ]
+}

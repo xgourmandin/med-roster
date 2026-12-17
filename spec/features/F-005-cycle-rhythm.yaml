@@ -1,0 +1,25 @@
+feature:
+  id: F-005
+  intent: Make the computed work cycles sustainable for people, beyond the legal rules, by keeping each agent's day shifts and night shifts in long streaks (at most one night period and one day period per turn of the cycle) instead of alternating days and nights.
+  # Ergonomic rules, not from the regulatory documents: asked by Xavier on
+  # 2026-12-17 15:08. Same contexts as F-004.
+  contexts:
+    - fph_agent
+    - repos_quotidien_11h
+  decision_points:
+    - cycle_rhythm_scope
+    - cycle_rhythm_max_night_periods
+    - cycle_rhythm_max_day_periods
+    - cycle_rhythm_rest_inside_period
+    - cycle_rhythm_min_shifts_per_period
+    - cycle_rhythm_applies_to_night_only_rotations
+    - cycle_rhythm_enforcement
+    - cycle_rhythm_rest_days_when_switching
+    - cycle_rhythm_when_staffing_cannot_be_met
+  rules:
+    - R-RHYTHM-001
+    - R-RHYTHM-002
+    - R-RHYTHM-003
+    - R-RHYTHM-004
+    - R-RHYTHM-005
+  open_questions: []
