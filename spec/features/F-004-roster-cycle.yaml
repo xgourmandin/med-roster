@@ -37,6 +37,9 @@ feature:
     - cycle_validation_timing
     - cycle_save_when_invalid
     - cycle_validation_wraps_around
+    - cycle_validation_per_starting_line
+    - cycle_night_only_rotations_count
+    - rest_day_definition
     - cycle_shift_hours_counted
     - min_daily_rest_hours
     - min_weekly_rest_hours
@@ -83,6 +86,7 @@ feature:
     - R-CYCLE-020
     - R-CYCLE-021
     - R-CYCLE-022
+    - R-CYCLE-023
   open_questions:
-    - "H. In a rotating trame every agent works every line in turn, so a night-only agent would land on day lines. Do night-only lines form their own rotation, that only night-only agents (and volunteers) follow?"
-    - "I. A rotating trame lasts as many weeks as it has lines, and R-CYCLE-001 caps a cycle at 12 weeks; covering e.g. 4 day + 3 night nurses every day in 12 h shifts needs about 16 nurse lines. Does the user pick the cycle length W (1 to 12 weeks), the solver then building rotations of W lines each, as many as the staffing needs?"
+    - "J. The cycle is computed before agents are assigned, so it cannot count the night-team agents itself. Who decides how many night-only rotations each corps gets?"
+    - "K. For the rest-day rules (R-REST-004), is the day a night shift ends on (e.g. Monday after a Sunday 19:00-07:00) a rest day, or only a day with no working time at all?"

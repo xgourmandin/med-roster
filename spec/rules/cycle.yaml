@@ -235,47 +235,47 @@ rules:
     status: draft
 
   - id: R-CYCLE-016
-    statement: "The cycle works as a classic rotating trame: each line is one week (Monday to Sunday), and an agent who starts the cycle on a line moves to the next line each week, back to the first line after the last, so that every agent of a rotation works every line in turn."
+    statement: "The cycle works as classic rotating trames: the cycle is made of rotations, each rotation has as many lines as the cycle has weeks, each line is one week (Monday to Sunday), and an agent who starts the cycle on a line of a rotation moves to the next line of that rotation each week, back to its first line after the last, so that every agent of a rotation works each of its lines in turn and the cycle lasts its number of weeks (at most 12, R-CYCLE-001)."
     kind: invariant
     decision:
-      cycle_rotation_model: classic_rotating_trame_one_line_per_week
-      cycle_agent_assignment: starting_line
+      cycle_rotation_model: rotations_of_cycle_weeks_lines_one_line_per_week
+      cycle_agent_assignment: rotation_and_starting_line
       cycles_per_agent: 1
     examples:
-      - given: { rotation_lines: [L1, L2, L3], agent: { starting_line: L2 } }
+      - given: { cycle: { weeks: 3 }, rotation_lines: [L1, L2, L3], agent: { starting_line: L2 } }
         when: the agent's weeks are listed
         then: { week_1: L2, week_2: L3, week_3: L1, week_4: L2 }
-    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up B: as in the classic rotating trame definition); 13:16 (answer 8: one cycle per agent, with a starting point)" }
+      - given: { cycle: { weeks: 3 }, rotation_lines: [L1, L2, L3, L4] }
+        when: the cycle is checked
+        then: { allowed: false, reason: rotation_lines_differ_from_cycle_weeks }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up B: as in the classic rotating trame definition); 13:16 (answer 8: one cycle per agent, with a starting point); 13:26 (H and I: change earlier answers so a legal trame is always possible; several rotations of 'cycle weeks' lines keep the cycle within 12 weeks)" }
     status: draft
 
   - id: R-CYCLE-017
-    statement: Each cycle line belongs to one corps; the lines of a corps cover that corps' staffing requirement, and an agent only follows lines of their own corps.
+    statement: Each rotation of the cycle, and so each of its lines, belongs to one corps; the lines of a corps cover that corps' staffing requirement, and an agent only follows a rotation of their own corps.
     kind: invariant
     decision:
-      cycle_line_corps: one_corps_per_line
+      cycle_line_corps: one_corps_per_rotation
     examples:
-      - given: { agent: { corps: infirmiers }, line: { corps: infirmiers } }
-        when: the agent is assigned to the line
+      - given: { agent: { corps: infirmiers }, rotation: { corps: infirmiers } }
+        when: the agent is assigned to the rotation
         then: { allowed: true }
-      - given: { agent: { corps: aides_soignants }, line: { corps: infirmiers } }
-        when: the agent is assigned to the line
-        then: { allowed: false, reason: line_of_another_corps }
+      - given: { agent: { corps: aides_soignants }, rotation: { corps: infirmiers } }
+        when: the agent is assigned to the rotation
+        then: { allowed: false, reason: rotation_of_another_corps }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up C: ok)" }
     status: draft
 
   - id: R-CYCLE-018
-    statement: The number of lines of each corps is worked out when the cycle is computed, as the number that lets the cycle meet the staffing requirement of every shift type while following the working-time and rest rules; when no number of lines can do it, the computation fails and says which shift and corps cannot be covered.
+    statement: The user picks the cycle's length in weeks; the number of rotations of each corps (and so its number of lines) is worked out when the cycle is computed, as the number that lets the cycle meet the staffing requirement of every shift type while following the working-time and rest rules.
     kind: invariant
     decision:
-      cycle_line_count_set_by: computed_to_meet_staffing
+      cycle_line_count_set_by: user_picks_weeks_rotations_computed_to_meet_staffing
     examples:
-      - given: { staffing: { J12: { infirmiers: 1 } }, shift_types: { J12: "07:00-19:00" } }
+      - given: { cycle: { weeks: 6 }, staffing: { J12: { infirmiers: 4 }, N12: { infirmiers: 3 } }, shift_types: { J12: "07:00-19:00", N12: "19:00-07:00" } }
         when: the cycle is computed
-        then: { computed: true, infirmiers_lines_cover_staffing_every_day: true }
-      - given: { staffing: { J14: { infirmiers: 1 } }, shift_types: { J14: "06:00-20:00" } }
-        when: the cycle is computed
-        then: { computed: false, reason: shift_cannot_be_covered, shift: J14, corps: infirmiers }
-    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up D: the number of lines must allow the solver to compute a trame that fulfils the staffing per shift type)" }
+        then: { computed: true, infirmiers_lines_per_rotation: 6, infirmiers_lines_cover_staffing_every_day: true, problems: [] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up D: the number of lines must allow the solver to compute a trame that fulfils the staffing per shift type); 13:26 (I: whatever makes a legal trame possible)" }
     status: draft
 
   - id: R-CYCLE-019
@@ -309,35 +309,47 @@ rules:
     status: draft
 
   - id: R-CYCLE-021
-    statement: A cycle line can be marked night only; it then holds only the service's night shifts and rest. An agent of the night team only follows night-only lines; an agent who works day and night may follow any line.
+    statement: A rotation can be marked night only; its lines then hold only the service's night shifts and rest, and its agents rotate only among them. An agent of the night team only follows night-only rotations; an agent who works day and night may follow any rotation.
     kind: invariant
     decision:
-      cycle_line_night_only: night_shifts_and_rest_only
+      cycle_line_night_only: night_only_rotation_night_shifts_and_rest_only
       day_team_agent_night_only_line: allowed
     examples:
-      - given: { line: { night_only: true, days: [N12, N12, rest, rest, N12, rest, rest] } }
+      - given: { rotation: { night_only: true, lines: [[N12, N12, rest, rest, N12, rest, rest]] } }
         when: the cycle is checked
         then: { allowed: true }
-      - given: { line: { night_only: true, days: [J12, rest, rest, rest, rest, rest, rest] } }
+      - given: { rotation: { night_only: true, lines: [[J12, rest, rest, rest, rest, rest, rest]] } }
         when: the cycle is checked
-        then: { allowed: false, reason: day_shift_on_night_only_line }
-      - given: { agent: { team: nuit }, line: { night_only: false } }
-        when: the agent is assigned to the line
+        then: { allowed: false, reason: day_shift_in_night_only_rotation }
+      - given: { agent: { team: nuit }, rotation: { night_only: false } }
+        when: the agent is assigned to the rotation
         then: { allowed: false }
-      - given: { agent: { team: jour_et_nuit }, line: { night_only: true } }
-        when: the agent is assigned to the line
+      - given: { agent: { team: jour_et_nuit }, rotation: { night_only: true } }
+        when: the agent is assigned to the rotation
         then: { allowed: true }
-    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 8: a line can be night only for agents who only work at night); 13:20 (follow-up G: ok)" }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 8: a line can be night only for agents who only work at night); 13:20 (follow-up G: ok); 13:26 (H: night-only lines form their own rotation so night-only agents never land on day lines)" }
     status: draft
 
   - id: R-CYCLE-022
-    statement: A cycle records its length in weeks and its lines; each line records its corps, whether it is night only, and the shift type or rest of each of its 7 days.
+    statement: A cycle records its length in weeks and its rotations; each rotation records its corps, whether it is night only, and its lines; each line records the shift type or rest of each of its 7 days.
     kind: invariant
     decision:
-      cycle_fields: { cycle: [weeks, lines], line: [corps, night_only, days] }
+      cycle_fields: { cycle: [weeks, rotations], rotation: [corps, night_only, lines], line: [days] }
     examples:
-      - given: { cycle: { weeks: 6, lines: [{ corps: infirmiers, night_only: false, days: [J12, J12, rest, rest, N12, N12, rest] }] } }
+      - given: { cycle: { weeks: 1, rotations: [{ corps: infirmiers, night_only: false, lines: [[J12, J12, rest, rest, N12, N12, rest]] }] } }
         when: the cycle is saved
-        then: { saved_fields_include: [weeks, lines] }
-    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16-13:20 (F-004 answers 4, 8, follow-ups B, C: fields follow from the line model)" }
+        then: { saved_fields_include: [weeks, rotations] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16-13:26 (F-004 answers 4, 8, follow-ups B, C, H, I: fields follow from the rotation model)" }
+    status: draft
+
+  - id: R-CYCLE-023
+    statement: Because agents of a rotation start on different lines, the working-time and rest checks of a cycle are run on the sequence of weeks seen from every starting line of every rotation, over enough repetitions of the cycle to cover every fixed fortnight (R-REST-005) and every rolling 7-day window (R-WEEKLY-001).
+    kind: invariant
+    decision:
+      cycle_validation_per_starting_line: every_starting_line
+    examples:
+      - given: { cycle: { weeks: 3 }, rotation_lines: { L1: [J12, J12, J12, rest, rest, rest, rest], L2: [rest, rest, rest, J12, J12, J12, rest], L3: [rest, rest, rest, rest, rest, rest, rest] }, shift_types: { J12: "07:00-19:00" } }
+        when: the cycle is checked
+        then: { sequences_checked: [[L1, L2, L3], [L2, L3, L1], [L3, L1, L2]] }
+    source: { type: interview, ref: "xgourmandin, 2026-12-17 13:26 (the trame must fit the legal rules for every agent; checking every starting line is Claude's reading of it)" }
     status: draft
