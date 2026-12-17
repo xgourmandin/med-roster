@@ -158,8 +158,7 @@ async function saved(message: string) {
   <div class="page">
     <section class="page-head">
       <div>
-        <h2>Agents</h2>
-        <p>
+        <p class="lead">
           {{
             isAdmin
               ? 'Les agents de tous les services de l’établissement.'
@@ -297,6 +296,10 @@ async function saved(message: string) {
 </template>
 
 <style scoped>
+.lead {
+  margin-top: 0;
+}
+
 .head-actions {
   display: flex;
   flex-wrap: wrap;
@@ -305,17 +308,17 @@ async function saved(message: string) {
 
 .filters {
   display: grid;
-  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
   align-items: center;
 }
 
-@media (max-width: 900px) {
-  .filters {
-    grid-template-columns: 1fr 1fr;
-  }
+.search {
+  grid-column: span 2;
+}
 
+@media (max-width: 640px) {
   .search {
-    grid-column: 1 / -1;
+    grid-column: auto;
   }
 }
 
