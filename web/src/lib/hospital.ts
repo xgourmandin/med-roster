@@ -194,6 +194,8 @@ const errorMessages: Record<string, string> = {
 
 /** A sentence for an API refusal, falling back to its code. */
 export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 401)
+    return 'L’API ne reconnaît pas votre session. Reconnectez-vous ; si cela continue, redémarrez l’API.'
   if (error instanceof ApiError) return errorMessages[error.code] ?? `Erreur : ${error.code}`
   return 'L’API est injoignable. Vérifiez que le serveur est lancé.'
 }
