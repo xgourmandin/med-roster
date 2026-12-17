@@ -6,11 +6,13 @@ package medroster.db;
 
 import medroster.db.tables.Agents;
 import medroster.db.tables.AppUsers;
+import medroster.db.tables.CycleAssignments;
 import medroster.db.tables.HospitalConfiguration;
 import medroster.db.tables.RosterAgents;
 import medroster.db.tables.RosterShiftTypes;
 import medroster.db.tables.Rosters;
 import medroster.db.tables.ServiceCadres;
+import medroster.db.tables.ServiceCycles;
 import medroster.db.tables.Services;
 import medroster.db.tables.ShiftStaffing;
 import medroster.db.tables.ShiftTypes;
@@ -31,6 +33,11 @@ public class Tables {
      * The table <code>public.app_users</code>.
      */
     public static final AppUsers APP_USERS = AppUsers.APP_USERS;
+
+    /**
+     * The table <code>public.cycle_assignments</code>.
+     */
+    public static final CycleAssignments CYCLE_ASSIGNMENTS = CycleAssignments.CYCLE_ASSIGNMENTS;
 
     /**
      * The table <code>public.hospital_configuration</code>.
@@ -56,6 +63,11 @@ public class Tables {
      * The table <code>public.service_cadres</code>.
      */
     public static final ServiceCadres SERVICE_CADRES = ServiceCadres.SERVICE_CADRES;
+
+    /**
+     * The table <code>public.service_cycles</code>.
+     */
+    public static final ServiceCycles SERVICE_CYCLES = ServiceCycles.SERVICE_CYCLES;
 
     /**
      * The table <code>public.services</code>.

@@ -1,7 +1,7 @@
 import { api, ApiError } from './api'
 
 // Shapes and calls of the hospital configuration API (features F-001, F-002,
-// F-003). The rules themselves are enforced by the API: the page only shows
+// F-003, F-004). The rules themselves are enforced by the API: the page only shows
 // the fields, sends them, and explains the API's refusals.
 
 export interface FormalRecord {
@@ -86,6 +86,51 @@ export interface AgentAdded {
   changed: boolean
 }
 
+/** A rotation of the service's cycle: one line per week, each 7 days (Monday first) of a shift type id or null for rest. */
+export interface Rotation {
+  corps: Corps
+  nightOnly: boolean
+  lines: (string | null)[][]
+}
+
+/** A rule a line breaks: rotation and line from 0, day 1 (Monday) to 7; line or day null for a whole rotation or week. */
+export interface LineProblem {
+  rotation: number
+  line: number | null
+  day: number | null
+  rule: string
+  reason: string
+}
+
+/** A weekday (1 = Monday) whose lines do not give a shift the staffing of a corps. */
+export interface CoverageProblem {
+  day: number
+  shiftTypeId: string
+  corps: Corps
+  expected: number
+  actual: number
+}
+
+export interface CycleAssignment {
+  agentId: string
+  rotation: number
+  startingLine: number
+}
+
+/** The service's cycle, or a computed or edited one not saved yet (id null). */
+export interface Cycle {
+  id: string | null
+  weeks: number
+  nightOnlyRotations: Partial<Record<Corps, number>>
+  rotations: Rotation[]
+  assignments: CycleAssignment[]
+  status: 'valid' | 'draft'
+  problems: LineProblem[]
+  coverageProblems: CoverageProblem[]
+}
+
+export type CycleInput = Pick<Cycle, 'weeks' | 'nightOnlyRotations' | 'rotations'>
+
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) })
 
 export const hospitalApi = {
@@ -117,6 +162,23 @@ export const hospitalApi = {
   addExistingAgent: (serviceId: string, email: string) =>
     api<AgentAdded>(`/api/services/${serviceId}/agents/existing`, { method: 'POST', ...json({ email }) }),
   updateAgent: (id: string, a: AgentInput) => api<Agent>(`/api/agents/${id}`, { method: 'PATCH', ...json(a) }),
+
+  cycle: (serviceId: string) => api<{ cycle: Cycle | null }>(`/api/services/${serviceId}/cycle`).then((r) => r.cycle),
+  /** Computes a cycle and checks it; nothing is saved. */
+  computeCycle: (serviceId: string, weeks: number, nightOnlyRotations: Partial<Record<Corps, number>>) =>
+    api<Cycle>(`/api/services/${serviceId}/cycle/compute`, { method: 'POST', ...json({ weeks, nightOnlyRotations }) }),
+  /** Checks a cycle as edited; nothing is saved. */
+  checkCycle: (serviceId: string, c: CycleInput) => api<Cycle>(`/api/services/${serviceId}/cycle/check`, { method: 'POST', ...json(c) }),
+  createCycle: (serviceId: string, c: CycleInput) => api<Cycle>(`/api/services/${serviceId}/cycle`, { method: 'POST', ...json(c) }),
+  updateCycle: (serviceId: string, c: CycleInput) => api<Cycle>(`/api/services/${serviceId}/cycle`, { method: 'PUT', ...json(c) }),
+  deleteCycle: (serviceId: string) => api<unknown>(`/api/services/${serviceId}/cycle`, { method: 'DELETE' }),
+  assignToCycle: (serviceId: string, agentId: string, rotation: number, startingLine: number) =>
+    api<{ cycle: Cycle | null }>(`/api/services/${serviceId}/cycle/assignments/${agentId}`, {
+      method: 'PUT',
+      ...json({ rotation, startingLine }),
+    }).then((r) => r.cycle),
+  unassignFromCycle: (serviceId: string, agentId: string) =>
+    api<{ cycle: Cycle | null }>(`/api/services/${serviceId}/cycle/assignments/${agentId}`, { method: 'DELETE' }).then((r) => r.cycle),
 }
 
 // --- Labels ------------------------------------------------------------------
@@ -192,6 +254,38 @@ const errorMessages: Record<string, string> = {
   duplicate_email: 'Un agent utilise déjà cette adresse e-mail.',
   agent_in_another_service: 'Cet agent est déjà affecté à un autre service.',
   account_creation_failed: 'Le compte de connexion de l’agent n’a pas pu être créé.',
+  // Cycle
+  cycle_weeks_out_of_range: 'Un cycle dure de 1 à 12 semaines.',
+  rotation_lines_differ_from_cycle_weeks: 'Chaque rotation doit avoir autant de lignes que le cycle a de semaines.',
+  line_not_a_week: 'Chaque ligne compte 7 jours, du lundi au dimanche.',
+  more_than_one_shift_in_a_day: 'Un jour de cycle porte un seul poste ou un repos.',
+  negative_night_only_rotations: 'Le nombre de rotations de nuit ne peut pas être négatif.',
+  service_already_has_a_cycle: 'Ce service a déjà un cycle.',
+  service_is_annualised: 'Un service annualisé n’a pas de cycle de travail.',
+  service_has_a_cycle: 'Ce service a un cycle de travail : supprimez-le avant de l’annualiser.',
+  staffing_cannot_be_met:
+    'Aucun cycle de cette durée ne couvre les effectifs demandés en respectant les règles de temps de travail et de repos. Essayez une autre durée (souvent 2 semaines ou plus).',
+  service_has_no_cycle: 'Ce service n’a pas encore de cycle.',
+  cycle_has_problems: 'Le cycle est un brouillon : corrigez ses problèmes avant de l’utiliser.',
+  agent_not_in_service: 'Cet agent n’est pas dans le service.',
+  no_such_line: 'Cette ligne n’existe pas dans la rotation.',
+  part_time_not_handled: 'Les agents à temps partiel ne suivent pas de cycle pour l’instant.',
+  rotation_of_another_corps: 'Cette rotation est celle d’un autre corps que celui de l’agent.',
+  night_team_agent_on_day_rotation: 'Un agent de l’équipe de nuit ne suit que des rotations de nuit.',
+}
+
+/** What a problem found in a cycle means, by its reason. */
+export const cycleProblemLabels: Record<string, string> = {
+  unknown_shift_type: 'poste inconnu du service',
+  day_shift_in_night_only_rotation: 'poste de jour dans une rotation de nuit',
+  daily_rest_under_minimum: 'repos quotidien insuffisant',
+  daily_rest_between_last_and_first_day: 'repos quotidien insuffisant entre la fin et le début du cycle',
+  weekly_hours_over_44h: 'plus de 44 h dans la semaine',
+  weekly_rest_under_36h: 'moins de 36 h de repos consécutif dans la semaine',
+  rolling_7_days_over_48h: 'plus de 48 h sur 7 jours glissants',
+  fewer_than_4_rest_days: 'moins de 4 jours de repos sur la quinzaine',
+  no_consecutive_pair_with_sunday: 'pas de 2 jours de repos consécutifs dont un dimanche sur la quinzaine',
+  average_over_39h: 'moyenne hebdomadaire au-delà de 39 h sur le cycle',
 }
 
 /** A sentence for an API refusal, falling back to its code. */

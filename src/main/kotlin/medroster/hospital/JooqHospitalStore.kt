@@ -1,6 +1,8 @@
 package medroster.hospital
 
 import medroster.db.Tables.AGENTS
+import medroster.db.Tables.CYCLE_ASSIGNMENTS
+import medroster.db.Tables.SERVICE_CYCLES
 import medroster.db.Tables.APP_USERS
 import medroster.db.Tables.HOSPITAL_CONFIGURATION
 import medroster.db.Tables.ROSTER_AGENTS
@@ -14,6 +16,12 @@ import medroster.db.tables.records.AgentsRecord
 import medroster.db.tables.records.RostersRecord
 import medroster.db.tables.records.ServicesRecord
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
@@ -306,7 +314,117 @@ class JooqHospitalStore(dataSource: DataSource) : HospitalStore {
         nightPeriod = NightPeriod.parse(nightPeriod) ?: error("bad night period $nightPeriod"),
         agentIds = agentIds,
         shiftTypes = shiftTypes,
+        cycle = cycle?.let { cycleOf(Json.parseToJsonElement(it.data()).jsonObject) },
     )
+
+    // --- Cycles (F-004) ----------------------------------------------------------
+
+    private fun rotationsJson(rotations: List<CycleRotation>): JsonArray = JsonArray(
+        rotations.map { r ->
+            JsonObject(
+                mapOf(
+                    "corps" to JsonPrimitive(r.corps),
+                    "night_only" to JsonPrimitive(r.nightOnly),
+                    "lines" to JsonArray(r.lines.map { line -> JsonArray(line.map { if (it == null) JsonNull else JsonPrimitive(it) }) }),
+                ),
+            )
+        },
+    )
+
+    private fun rotationsOf(json: JsonElement): List<CycleRotation> = json.jsonArray.map { r ->
+        val o = r.jsonObject
+        CycleRotation(
+            corps = o.getValue("corps").jsonPrimitive.content,
+            nightOnly = o.getValue("night_only").jsonPrimitive.boolean,
+            lines = o.getValue("lines").jsonArray.map { line -> line.jsonArray.map { it.jsonPrimitive.contentOrNull } },
+        )
+    }
+
+    private fun nightOnlyJson(counts: Map<String, Int>): JsonObject = JsonObject(counts.mapValues { JsonPrimitive(it.value) })
+
+    private fun nightOnlyOf(json: JsonElement): Map<String, Int> = json.jsonObject.mapValues { it.value.jsonPrimitive.int }
+
+    /** A cycle as a roster keeps it. */
+    private fun cycleJson(cycle: Cycle): JSONB = JSONB.valueOf(
+        JsonObject(
+            mapOf(
+                "id" to JsonPrimitive(cycle.id),
+                "service_id" to JsonPrimitive(cycle.serviceId),
+                "weeks" to JsonPrimitive(cycle.weeks),
+                "night_only_rotations" to nightOnlyJson(cycle.nightOnlyRotations),
+                "rotations" to rotationsJson(cycle.rotations),
+                "assignments" to JsonArray(
+                    cycle.assignments.map { a ->
+                        JsonObject(mapOf("agent_id" to JsonPrimitive(a.agentId), "rotation" to JsonPrimitive(a.rotation), "starting_line" to JsonPrimitive(a.startingLine)))
+                    },
+                ),
+            ),
+        ).toString(),
+    )
+
+    private fun cycleOf(o: JsonObject): Cycle = Cycle(
+        id = o.getValue("id").jsonPrimitive.content,
+        serviceId = o.getValue("service_id").jsonPrimitive.content,
+        weeks = o.getValue("weeks").jsonPrimitive.int,
+        nightOnlyRotations = nightOnlyOf(o.getValue("night_only_rotations")),
+        rotations = rotationsOf(o.getValue("rotations")),
+        assignments = o["assignments"]?.jsonArray.orEmpty().map { a ->
+            val m = a.jsonObject
+            CycleAssignment(m.getValue("agent_id").jsonPrimitive.content, m.getValue("rotation").jsonPrimitive.int, m.getValue("starting_line").jsonPrimitive.int)
+        },
+    )
+
+    // @rule R-CYCLE-004 a single cycle per service
+    override fun cycleOfService(serviceId: String): Cycle? {
+        val service = uuid(serviceId) ?: return null
+        val row = db.selectFrom(SERVICE_CYCLES).where(SERVICE_CYCLES.SERVICE_ID.eq(service)).fetchOne() ?: return null
+        val assignments = db.selectFrom(CYCLE_ASSIGNMENTS).where(CYCLE_ASSIGNMENTS.CYCLE_ID.eq(row.id)).orderBy(CYCLE_ASSIGNMENTS.ROTATION, CYCLE_ASSIGNMENTS.STARTING_LINE).fetch()
+        return Cycle(
+            id = row.id.toString(),
+            serviceId = serviceId,
+            weeks = row.weeks,
+            nightOnlyRotations = nightOnlyOf(Json.parseToJsonElement(row.nightOnlyRotations.data())),
+            rotations = rotationsOf(Json.parseToJsonElement(row.rotations.data())),
+            assignments = assignments.map { CycleAssignment(it.agentId.toString(), it.rotation, it.startingLine) },
+        )
+    }
+
+    // @rule R-CYCLE-022 weeks, night-only counts and rotations (corps, night only, lines) saved; @rule R-CYCLE-004 one per service
+    override fun saveCycle(cycle: Cycle) = transaction {
+        val cycleId = UUID.fromString(cycle.id)
+        val service = UUID.fromString(cycle.serviceId)
+        db.insertInto(SERVICE_CYCLES)
+            .set(SERVICE_CYCLES.ID, cycleId)
+            .set(SERVICE_CYCLES.SERVICE_ID, service)
+            .set(SERVICE_CYCLES.WEEKS, cycle.weeks)
+            .set(SERVICE_CYCLES.NIGHT_ONLY_ROTATIONS, JSONB.valueOf(nightOnlyJson(cycle.nightOnlyRotations).toString()))
+            .set(SERVICE_CYCLES.ROTATIONS, JSONB.valueOf(rotationsJson(cycle.rotations).toString()))
+            .onConflict(SERVICE_CYCLES.SERVICE_ID).doUpdate()
+            .set(SERVICE_CYCLES.WEEKS, cycle.weeks)
+            .set(SERVICE_CYCLES.NIGHT_ONLY_ROTATIONS, JSONB.valueOf(nightOnlyJson(cycle.nightOnlyRotations).toString()))
+            .set(SERVICE_CYCLES.ROTATIONS, JSONB.valueOf(rotationsJson(cycle.rotations).toString()))
+            .execute()
+        val storedId = db.select(SERVICE_CYCLES.ID).from(SERVICE_CYCLES).where(SERVICE_CYCLES.SERVICE_ID.eq(service)).fetchOne(SERVICE_CYCLES.ID)!!
+        db.deleteFrom(CYCLE_ASSIGNMENTS).where(CYCLE_ASSIGNMENTS.CYCLE_ID.eq(storedId)).execute()
+        cycle.assignments.forEach { a ->
+            db.insertInto(CYCLE_ASSIGNMENTS)
+                .set(CYCLE_ASSIGNMENTS.AGENT_ID, UUID.fromString(a.agentId))
+                .set(CYCLE_ASSIGNMENTS.CYCLE_ID, storedId)
+                .set(CYCLE_ASSIGNMENTS.ROTATION, a.rotation)
+                .set(CYCLE_ASSIGNMENTS.STARTING_LINE, a.startingLine)
+                .onConflict(CYCLE_ASSIGNMENTS.AGENT_ID).doUpdate()
+                .set(CYCLE_ASSIGNMENTS.CYCLE_ID, storedId)
+                .set(CYCLE_ASSIGNMENTS.ROTATION, a.rotation)
+                .set(CYCLE_ASSIGNMENTS.STARTING_LINE, a.startingLine)
+                .execute()
+        }
+    }
+
+    // @rule R-CYCLE-014 rosters keep their own copy of the cycle
+    override fun deleteCycle(serviceId: String) = transaction {
+        uuid(serviceId)?.let { db.deleteFrom(SERVICE_CYCLES).where(SERVICE_CYCLES.SERVICE_ID.eq(it)).execute() }
+        Unit
+    }
 
     override fun rostersOfService(serviceId: String): List<Roster> {
         val rows = db.selectFrom(ROSTERS).where(ROSTERS.SERVICE_ID.eq(UUID.fromString(serviceId))).orderBy(ROSTERS.PERIOD).fetch()
@@ -331,6 +449,7 @@ class JooqHospitalStore(dataSource: DataSource) : HospitalStore {
             serviceId = UUID.fromString(roster.serviceId)
             period = roster.period.atDay(1)
             nightPeriod = roster.nightPeriod.label
+            cycle = roster.cycle?.let(::cycleJson)
         }.insert()
         if (roster.agentIds.isNotEmpty()) {
             db.batchInsert(roster.agentIds.map { a -> db.newRecord(ROSTER_AGENTS).apply { this.rosterId = rosterId; agentId = UUID.fromString(a) } }).execute()

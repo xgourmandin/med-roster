@@ -224,6 +224,7 @@ data class Agent(
 // @rule R-SERVICE-007
 // @rule R-AGENT-008
 // @rule R-SHIFT-013 and the shift types it was computed with
+// @rule R-CYCLE-014 and the cycle it was computed from
 data class Roster(
     val id: String,
     val serviceId: String,
@@ -231,6 +232,7 @@ data class Roster(
     val nightPeriod: NightPeriod,
     val agentIds: Set<String> = emptySet(),
     val shiftTypes: List<ShiftType> = emptyList(),
+    val cycle: Cycle? = null,
 )
 
 /** The hospital configuration: the single establishment's own facts. */

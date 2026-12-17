@@ -231,6 +231,50 @@ class JooqHospitalStoreIT {
     }
 
     @Test
+    fun `a service's cycle, its assignments and a roster's copy round-trip`() {
+        val service = create("Gériatrie", ServiceDraft(continuityDerogation = true, comiteSocialOpinion = FormalRecord(LocalDate.of(2026, 5, 1), "CSE-9")))
+        val cadre = store.user(cadreId.toString())!!
+        val shiftTypes = done(
+            ServiceShifts(store).saveShiftTypes(
+                cadre, service.id,
+                listOf(
+                    ShiftTypeDraft(name = "Jour", code = "J12", periods = listOf(ShiftTimes(7 * 60, 19 * 60))),
+                    ShiftTypeDraft(name = "Nuit", code = "N12", periods = listOf(ShiftTimes(19 * 60, 7 * 60))),
+                ),
+            ),
+        )
+        val (j, n) = shiftTypes.map { it.id }
+        val agent = done(
+            agentManagement.createAgent(admin, service.id, AgentDraft(firstName = "Cycle", lastName = suffix, email = "cycle.$suffix@medroster.test", team = Team.NUIT, corps = "infirmiers")),
+        ).agent
+        val cycles = ServiceCycles(store, hospital)
+        val week = { a: String?, b: String? -> listOf(listOf(a ?: REST), listOf(b ?: REST), listOf(REST), listOf(REST), listOf(REST), listOf(REST), listOf(REST)) }
+        val draft = CycleDraft(
+            weeks = 2,
+            nightOnlyRotations = mapOf("infirmiers" to 1),
+            rotations = listOf(
+                RotationDraft("infirmiers", true, listOf(week(n, null), week(null, n))),
+                RotationDraft("aides_soignants", false, listOf(week(j, null), week(null, j))),
+            ),
+        )
+        val created = done(cycles.create(cadre, service.id, draft)).cycle
+        done(cycles.assign(cadre, service.id, agent.id, 0, 1))
+        val read = store.cycleOfService(service.id)!!
+        assertEquals(created.copy(assignments = listOf(CycleAssignment(agent.id, 0, 1))), read)
+        assertEquals(1, read.nightOnlyRotations["infirmiers"])
+
+        val roster = hospital.recordComputedRoster(service.id, YearMonth.of(2027, 1))!!
+        done(cycles.update(cadre, service.id, draft.copy(weeks = 1, rotations = emptyList())))
+        assertEquals(read, store.rostersOfService(service.id).single { it.id == roster.id }.cycle)
+        assertEquals(1, store.cycleOfService(service.id)!!.weeks)
+        assertTrue(store.cycleOfService(service.id)!!.assignments.isEmpty())
+
+        done(cycles.delete(cadre, service.id))
+        assertNull(store.cycleOfService(service.id))
+        assertEquals(read, store.rostersOfService(service.id).single { it.id == roster.id }.cycle)
+    }
+
+    @Test
     fun `hospital configuration round-trips`() {
         val wanted = store.hospitalConfiguration().copy(artL5Establishment = false, category = EstablishmentCategory.entries.last())
         store.saveHospitalConfiguration(wanted)

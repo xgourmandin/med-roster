@@ -1,4 +1,4 @@
-// The tai adapter for F-001, F-002 and F-003: maps the generated steps (tests/spec/)
+// The tai adapter for F-001, F-002, F-003 and F-004: maps the generated steps (tests/spec/)
 // onto the real code in medroster.hospital. It holds no expected values: it sets up
 // data through the real use cases, runs them and reports what they returned.
 package tai
@@ -42,6 +42,23 @@ import medroster.hospital.StaffingDraft
 import medroster.hospital.Team
 import medroster.hospital.User
 import medroster.hospital.WorkPattern
+import medroster.hospital.Cycle
+import medroster.hospital.CycleChecker
+import medroster.hospital.CycleDraft
+import medroster.hospital.CycleDrafts
+import medroster.hospital.CycleProposal
+import medroster.hospital.CycleRotation
+import medroster.hospital.CycleRules
+import medroster.hospital.CycleSetting
+import medroster.hospital.CoverageProblem
+import medroster.hospital.LineProblem
+import medroster.hospital.REST
+import medroster.hospital.RotationDraft
+import medroster.hospital.ServiceCycles
+import medroster.hospital.CycleSolver
+import medroster.hospital.Staffing
+import java.time.DayOfWeek
+import java.time.LocalDateTime
 
 /**
  * One hospital, built through the real use cases. Names in the spec's facts
@@ -52,6 +69,7 @@ class World {
     val hospital = HospitalAdmin(store)
     val agentManagement = AgentManagement(store, LocalAgentAccounts())
     val shifts = ServiceShifts(store, kotlin.random.Random(7))
+    val cycles = ServiceCycles(store, hospital, solver = { sharedSolver })
     val admin = User("admin", Role.ADMIN).also(store::addUser)
     private val fixtureCadre = cadre("fixture-cadre")
 
@@ -666,6 +684,7 @@ class HospitalAdapter : Adapter {
                         val user = actor()
                         results["allowed"] = allowed(w.hospital.service(user, w.ensureService(name).id))
                     }
+                    CycleSteps(w, facts, results).perform(action) -> Unit
                     else -> throw AssertionError("tests/TaiAdapter.kt does not map the action \"$action\"")
                 }
             }
@@ -816,7 +835,7 @@ private fun kindHolds(f: Facts): Boolean = hold { w ->
     outcome is Outcome.Done && w.done(w.shifts.kinds(w.admin, s.id))[outcome.value.id]?.code == expected
 }
 
-val invariants: Map<String, Invariant> = mapOf(
+val invariants: Map<String, Invariant> = cycleInvariants() + mapOf(
     "R-ACCESS-001" to Invariant(
         arb = arbitrary { mapOf("user_role" to Arb.element(roles).bind()) },
         holds = { f, _ ->
@@ -1887,6 +1906,874 @@ val invariants: Map<String, Invariant> = mapOf(
                     code as String to corpsValues.associateWith { c -> (((byDay as Map<*, *>)[day] as Map<*, *>)[c] as Number?)?.toInt() ?: 0 }
                 }
             }
+        },
+    ),
+)
+
+// --- F-004: the service's work cycle -------------------------------------------------
+//
+// Conventions of the F-004 steps (fixture values, never expected ones):
+// - A cycle example runs on a service created by the admin, named by the example's
+//   service code or "Fixture service", with the continuity derogation (12 h shifts)
+//   and, when the context or the example says so, the 11 h daily rest agreement or
+//   annualisation (with the collective agreement on record).
+// - Shift types given as {code: "HH:MM-HH:MM"} keep their times; a bare code takes
+//   the times every F-004 example gives it (J12 07:00-19:00, N12 19:00-07:00), any
+//   other code a free 2-hour slot.
+// - A line written as {"W1 Mon": code, ...} is rest on every day it does not name.
+// - An example that gives no staffing describes a cycle's lines alone: "the cycle is
+//   checked" then reports the full check of those lines (every working-time and rest
+//   rule), not the coverage check, which needs a staffing requirement (R-CYCLE-019
+//   examples give one).
+// - A cycle computed without a length given is computed over 2 weeks.
+
+/** One solver for the whole run: it loads OR-Tools' native libraries once. */
+val sharedSolver: CycleSolver by lazy { CycleSolver(secondsPerAttempt = 10.0) }
+
+/** The times every F-004 example that gives times gives these codes. */
+private val fixtureShiftTimes = mapOf("J12" to "07:00-19:00", "N12" to "19:00-07:00")
+
+private val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+private fun dayOf(name: String): DayOfWeek = DayOfWeek.of(dayNames.indexOf(name) + 1).also { require(name in dayNames) { "bad day $name" } }
+
+/** "W2 Tue" as (line 1, Tuesday); "Tue" as (line 0, Tuesday). */
+private fun lineDay(key: String): Pair<Int, DayOfWeek> {
+    val parts = key.split(" ")
+    return if (parts.size == 2) (parts[0].removePrefix("W").toInt() - 1) to dayOf(parts[1]) else 0 to dayOf(parts[0])
+}
+
+/** A line problem in the spec's vocabulary: lines from 1, days as "W1 Tue". */
+private fun problemFacts(p: LineProblem): Map<String, Any?> = buildMap {
+    if (p.line != null) put("line", (p.line + 1).toLong())
+    if (p.day != null) put("day", (if (p.line != null) "W${p.line + 1} " else "") + dayNames[p.day.value - 1])
+    put("rule", p.rule)
+}
+
+private fun coverageFacts(p: CoverageProblem, codes: Map<String, String>): Map<String, Any?> = mapOf(
+    "actual" to p.actual.toLong(), "corps" to p.corps, "day" to dayNames[p.day.value - 1],
+    "expected" to p.expected.toLong(), "shift" to (codes[p.shiftTypeId] ?: p.shiftTypeId),
+)
+
+/** A service for cycle facts, with its shift types (and their staffing) saved by the admin; ids by code. */
+class CycleService(val service: Service, val ids: Map<String, String>) {
+    val codes: Map<String, String> = ids.entries.associate { (code, id) -> id to code }
+
+    /** A day of a line as entries the code takes: shift type ids, [REST], or a code the service does not have. */
+    fun entries(fact: Any?): List<String> = when (fact) {
+        null, REST -> listOf(REST)
+        is String -> listOf(ids[fact] ?: fact)
+        is List<*> -> fact.map { ids[it as String] ?: it }
+        else -> error("bad day $fact")
+    }
+
+    fun line(days: List<*>): List<List<String>> = days.map(::entries)
+
+    /** A line given as {"W1 Mon": code, ...}, for line [line] of the cycle: rest on the days it does not name. */
+    fun lineFrom(days: Map<*, *>, line: Int): List<List<String>> = (1..7).map { d ->
+        val key = days.keys.firstOrNull { k -> lineDay(k as String).let { it.first == line && it.second.value == d } }
+        entries(key?.let { days[it] })
+    }
+
+    fun setting(w: World): CycleSetting = CycleSetting.of(w.store.service(service.id)!!, w.store.shiftTypesOfService(service.id))
+
+    /** A saved cycle's details in the spec's vocabulary: shift type codes, rest. */
+    fun details(cycle: Cycle): Map<String, Any?> = linkedMapOf(
+        "weeks" to cycle.weeks.toLong(),
+        "rotations" to cycle.rotations.map { r ->
+            mapOf("corps" to r.corps, "lines" to r.lines.map { line -> line.map { id -> id?.let { codes[it] ?: it } ?: REST } }, "night_only" to r.nightOnly)
+        },
+    )
+}
+
+fun World.cycleService(context: Map<String, Any?>, serviceFact: Any?, shiftTypes: Any?, staffing: Map<*, *>?): CycleService {
+    val serviceFacts = (serviceFact as? Map<*, *>).orEmpty()
+    val name = (serviceFact as? String) ?: (serviceFacts["code"] as String?) ?: "Fixture service"
+    val agreement = context["daily_rest_11h_agreement"] == true
+    val annualised = serviceFacts["annualised"] == true
+    val facts = buildMap<String, Any?> {
+        put("daily_rest_11h_agreement", agreement)
+        put("annualised", annualised)
+        if (agreement || annualised) put("collective_agreement", mapOf("date" to "2026-01-15", "reference" to "ACC-FIXTURE"))
+    }
+    val service = shiftService(name, facts)
+    val codes: List<String> = when (shiftTypes) {
+        is Map<*, *> -> shiftTypes.keys.map { it as String }
+        is List<*> -> shiftTypes.map { it as String }
+        else -> emptyList()
+    }
+    val all = (codes + staffing.orEmpty().keys.map { it as String }).distinct()
+    if (all.isNotEmpty()) {
+        val explicit = all.mapNotNull { code -> ((shiftTypes as? Map<*, *>)?.get(code) as String? ?: fixtureShiftTimes[code])?.let { ShiftTimes.parse(it) } }
+        val slots = Slots(explicit)
+        val drafts = all.map { code ->
+            val times = ((shiftTypes as? Map<*, *>)?.get(code) as String? ?: fixtureShiftTimes[code])?.let { ShiftTimes.parse(it) } ?: slots.next()
+            ShiftTypeDraft(name = "Fixture $code", code = code, periods = listOf(times), staffing = staffing?.get(code)?.let(::staffingDraft))
+        }
+        done(shifts.saveShiftTypes(admin, service.id, drafts))
+    }
+    return CycleService(service, store.shiftTypesOfService(service.id).associate { it.code to it.id })
+}
+
+/** A cycle draft of [weeks] weeks with one rotation of the given lines (codes), of the fixture corps unless given. */
+private fun CycleService.draft(weeks: Int, lines: List<List<List<String>>>, corps: String = FIXTURE_CORPS, nightOnly: Boolean = false) =
+    CycleDraft(weeks = weeks, rotations = listOf(RotationDraft(corps, nightOnly, lines)))
+
+private fun restLine(): List<List<String>> = List(7) { listOf(REST) }
+
+private fun hoursOf(minutes: Number): Any = (minutes.toDouble() / 60).let { if (it == Math.floor(it)) it.toLong() else it }
+
+class CycleSteps(private val w: World, private val facts: Map<String, Any?>, private val results: MutableMap<String, Any?>) {
+    private fun service(serviceFact: Any? = facts["service"], shiftTypes: Any? = facts["shift_types"], staffing: Map<*, *>? = facts["staffing"] as Map<*, *>?) =
+        w.cycleService(facts, serviceFact, shiftTypes, staffing)
+
+    private fun outcome(outcome: Outcome<*>) {
+        results["allowed"] = outcome is Outcome.Done
+        results["reason"] = (outcome as? Outcome.Rejected)?.reason
+    }
+
+    /** The outcome of one rule's check on a cycle: allowed when it found nothing, else the first problem's reason. */
+    private fun ruleCheck(problems: List<LineProblem>) {
+        results["allowed"] = problems.isEmpty()
+        results["reason"] = problems.firstOrNull()?.reason
+    }
+
+    /** Checks the draft with the real use case; a draft the code refuses gives the refusal. */
+    private fun checked(cs: CycleService, draft: CycleDraft): CycleProposal? =
+        when (val o = w.cycles.check(w.admin, cs.service.id, draft)) {
+            is Outcome.Done -> o.value
+            else -> { outcome(o); null }
+        }
+
+    fun perform(action: String): Boolean {
+        when (action) {
+            "the cycle is defined" -> {
+                val cs = service()
+                val o = w.cycles.check(w.admin, cs.service.id, CycleDraft(weeks = (facts["cycle_weeks"] as Number).toInt()))
+                results["allowed"] = o is Outcome.Done && o.value.check.valid
+            }
+            "the cycle is saved" -> saveCycle()
+            "a second cycle is saved for the service" -> {
+                val given = facts["service"] as Map<*, *>
+                val cs = service(shiftTypes = (given["cycle"] as Map<*, *>)["shift_types"])
+                val weeks = ((given["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+                w.done(w.cycles.create(w.admin, cs.service.id, CycleDraft(weeks = weeks)))
+                outcome(w.cycles.create(w.admin, cs.service.id, CycleDraft(weeks = weeks)))
+            }
+            "the service is made annualised" -> {
+                val given = facts["service"] as Map<*, *>
+                val cs = service(serviceFact = given.filterKeys { it != "cycle" })
+                (given["cycle"] as Map<*, *>?)?.let { w.done(w.cycles.create(w.admin, cs.service.id, CycleDraft(weeks = (it["weeks"] as Number).toInt()))) }
+                outcome(w.hospital.updateService(w.admin, cs.service.id) {
+                    it.copy(annualised = true, collectiveAgreement = it.collectiveAgreement ?: FormalRecord(LocalDate.of(2026, 1, 15), "ACC-FIXTURE"))
+                })
+            }
+            "a cycle is saved for the service" -> {
+                val cs = service()
+                outcome(w.cycles.create(w.admin, cs.service.id, CycleDraft(weeks = 1)))
+            }
+            "the user saves the service's cycle" -> {
+                val u = facts["user"] as Map<*, *>
+                val cs = service()
+                val actor = w.user(u["role"] as String).also { w.assignTo(it, strings(u["services"])) }
+                outcome(w.cycles.create(actor, cs.service.id, CycleDraft(weeks = 1)))
+            }
+            "the cycle's days are listed" -> {
+                val days = CycleRules.days(((facts["cycle"] as Map<*, *>)["weeks"] as Number).toInt())
+                results["days"] = days.size.toLong()
+                results["first_day"] = days.first().name.lowercase()
+                results["last_day"] = days.last().name.lowercase()
+            }
+            "the cycle is checked" -> checkCycle()
+            "the cycle is computed" -> computeCycle()
+            "the user changes the day" -> changeDay()
+            "the agent is assigned to a cycle line", "the agent is assigned to the rotation" -> assignAgent()
+            "the agent's weeks are listed" -> {
+                val names = strings(facts["rotation_lines"])
+                val weeks = ((facts["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+                val start = names.indexOf((facts["agent"] as Map<*, *>)["starting_line"])
+                (1..4).forEach { results["week_$it"] = names[CycleRules.lineOfWeek(start, it, weeks)] }
+            }
+            "the cadre changes the cycle to 4 weeks and the February roster is computed" -> changeAndComputeRosters()
+            "a roster is computed from the cycle" -> {
+                val cs = service(shiftTypes = listOf("J12"))
+                val status = (facts["cycle"] as Map<*, *>)["status"]
+                val saved = w.done(w.cycles.create(w.admin, cs.service.id, draftWithStatus(cs, status as String)))
+                check(saved.check.status.code == status) { "fixture cycle is not $status" }
+                outcome(w.cycles.computeRoster(cs.service.id, YearMonth.of(2027, 1)))
+            }
+            "the shift's hours are counted in the cycle" -> {
+                val t = facts["shift_type"] as Map<*, *>
+                results["hours"] = hoursOf(CycleRules.countedMinutes(ShiftTimes(minutes(t["start_time"]), minutes(t["end_time"]))))
+            }
+            "the day is checked as a rest day" -> {
+                val shifts = (facts["shifts"] as List<*>).map { s -> (s as Map<*, *>).let { LocalDateTime.parse(it["start"] as String) to LocalDateTime.parse(it["end"] as String) } }
+                results["rest_day"] = CycleRules.isRestDay(LocalDate.parse(facts["day"] as String), shifts)
+            }
+            "the gap between shifts is checked" -> {
+                val gap = java.time.Duration.between(LocalDateTime.parse(facts["shift_end"] as String), LocalDateTime.parse(facts["next_shift_start"] as String)).toMinutes()
+                results["allowed"] = CycleRules.dailyRestAllowed(gap, facts["daily_rest_11h_agreement"] == true)
+            }
+            "the week is checked" -> {
+                val reason = (facts["scheduled_hours_in_week"] as Number?)?.let { CycleRules.weeklyHoursReason((it.toDouble() * 60).toLong()) }
+                    ?: (facts["longest_rest_in_week_hours"] as Number?)?.let { CycleRules.weeklyRestReason((it.toDouble() * 60).toLong()) }
+                results["allowed"] = reason == null
+            }
+            "the 7-day window is checked" ->
+                results["allowed"] = CycleRules.rollingWindowReason(((facts["hours_in_7_days_incl_overtime"] as Number).toDouble() * 60).toLong()) == null
+            "every rolling 7-day window is checked" ->
+                results["allowed"] = facts.filterKeys { it.startsWith("hours_") }.values.all { CycleRules.rollingWindowReason(((it as Number).toDouble() * 60).toLong()) == null }
+            "the fortnight is checked" -> {
+                val days = strings(facts["rest_days_in_two_weeks"]).map { val (d, week) = it.split(" "); (week.removePrefix("W").toInt() - 1) * 7 + dayNames.indexOf(d) }
+                val reason = CycleRules.fortnightRestReason(days.toSet())
+                results["allowed"] = reason == null
+                results["reason"] = reason
+            }
+            else -> {
+                val fortnight = Regex("the fortnight (\\S+) to (\\S+) is checked").matchEntire(action) ?: return false
+                val start = LocalDate.parse(facts["cycle_start"] as String)
+                val from = LocalDate.parse(fortnight.groupValues[1])
+                check(CycleRules.fortnightStart(start, from) == from) { "$from does not start a fixed fortnight" }
+                val reason = CycleRules.fortnightRestReason(from, strings(facts["rest_days"]).map(LocalDate::parse))
+                results["allowed"] = reason == null
+                results["reason"] = reason
+            }
+        }
+        return true
+    }
+
+    /** A cycle of one week whose status (worked out by the code) is the one asked: a valid all-rest week, or a J12 shift the staffing (0) does not ask for. */
+    private fun draftWithStatus(cs: CycleService, status: String): CycleDraft {
+        val line = restLine().toMutableList()
+        if (status == "draft") line[0] = listOf(cs.ids.getValue("J12"))
+        return cs.draft(1, listOf(line))
+    }
+
+    private fun saveCycle() {
+        val cycle = facts["cycle"] as Map<*, *>?
+        when {
+            facts["service"] is Map<*, *> -> {
+                val given = facts["service"] as Map<*, *>
+                val c = given["cycle"] as Map<*, *>
+                val cs = service(shiftTypes = c["shift_types"])
+                outcome(w.cycles.create(w.admin, cs.service.id, CycleDraft(weeks = (c["weeks"] as Number).toInt())))
+                results["service_cycles"] = listOfNotNull(w.store.cycleOfService(cs.service.id)).size.toLong()
+            }
+            cycle?.containsKey("problems") == true -> {
+                // A cycle with the given daily-rest problems: on each day named, a J12 shift right after an N12 shift.
+                val cs = service(shiftTypes = listOf("J12", "N12"))
+                val problems = (cycle["problems"] as List<*>).map { it as Map<*, *> }
+                check(problems.all { it["rule"] == "R-REST-001" }) { "fixture only builds daily-rest problems" }
+                val weeks = problems.maxOf { (it["line"] as Number).toInt() }
+                val lines = MutableList(weeks) { restLine().toMutableList() }
+                problems.forEach { p ->
+                    val line = (p["line"] as Number).toInt() - 1
+                    val day = dayOf(p["day"] as String).value - 1
+                    lines[line][day] = listOf(cs.ids.getValue("J12"))
+                    val before = line * 7 + day - 1
+                    lines[before.mod(weeks * 7) / 7][before.mod(7)] = listOf(cs.ids.getValue("N12"))
+                }
+                val o = w.cycles.create(w.admin, cs.service.id, cs.draft(weeks, lines))
+                results["saved"] = o is Outcome.Done
+                if (o is Outcome.Done) results["status"] = o.value.check.status.code
+            }
+            else -> {
+                val given = cycle!!
+                val rotations = (given["rotations"] as List<*>).map { it as Map<*, *> }
+                val cs = service(shiftTypes = rotations.flatMap { r -> (r["lines"] as List<*>).flatMap { it as List<*> } }.map { it as String }.filter { it != REST }.distinct())
+                val draft = CycleDraft(
+                    weeks = (given["weeks"] as Number).toInt(),
+                    rotations = rotations.map { r -> RotationDraft(r["corps"] as String?, r["night_only"] as Boolean?, (r["lines"] as List<*>).map { cs.line(it as List<*>) }) },
+                )
+                val o = w.cycles.create(w.admin, cs.service.id, draft)
+                results["saved"] = o is Outcome.Done
+                if (o is Outcome.Done) {
+                    val saved = cs.details(w.store.cycleOfService(cs.service.id)!!)
+                    results["saved_fields_include"] = saved.keys.filter { k -> given.containsKey(k) && same(saved[k], given[k]) }
+                }
+            }
+        }
+    }
+
+    private fun checkCycle() {
+        when {
+            facts.containsKey("line_day") -> {
+                val cs = service(shiftTypes = facts["service_shift_types"])
+                val line = restLine().toMutableList().also { it[0] = cs.entries(facts["line_day"]) }
+                val p = checked(cs, cs.draft(1, listOf(line))) ?: return
+                ruleCheck(p.check.lineProblems)
+            }
+            facts.containsKey("scheduled_hours_per_week") -> {
+                val minutes = (facts["scheduled_hours_per_week"] as List<*>).map { ((it as Number).toDouble() * 60).toLong() }
+                check(minutes.size == (facts["cycle_weeks"] as Number).toInt()) { "one number per week of the cycle" }
+                val reason = CycleRules.averageReason(minutes)
+                results["allowed"] = reason == null
+                results["reason"] = reason
+                results["average_weekly_hours"] = hoursOf(CycleRules.averageWeeklyMinutes(minutes))
+            }
+            facts.containsKey("infirmiers_lines_on_J12") -> {
+                // A cycle whose infirmiers lines are on J12 as many times as the example says on each day:
+                // one rotation of as many lines as the largest count, line i on J12 on the days counting more than i.
+                // Only the days the example names are reported: the others are rest in this fixture.
+                val cs = service(shiftTypes = listOf("J12"))
+                val j12 = cs.ids.getValue("J12")
+                val counts = dayNames.associateWith { ((facts["infirmiers_lines_on_J12"] as Map<*, *>)[it] as Number?)?.toInt() }
+                val weeks = maxOf(1, counts.values.filterNotNull().maxOrNull() ?: 0)
+                val lines = List(weeks) { i -> dayNames.map { d -> listOf(if (i < (counts[d] ?: 0)) j12 else REST) } }
+                val p = checked(cs, cs.draft(weeks, lines)) ?: return
+                val named = counts.filterValues { it != null }.keys
+                results["problems"] = p.check.coverageProblems.filter { dayNames[it.day.value - 1] in named }.map { coverageFacts(it, cs.codes) }
+            }
+            facts.containsKey("rotation") -> {
+                val r = facts["rotation"] as Map<*, *>
+                val lines = (r["lines"] as List<*>).map { it as List<*> }
+                val cs = service(shiftTypes = lines.flatten().map { it as String }.filter { it != REST }.distinct())
+                val p = checked(cs, cs.draft(lines.size, lines.map(cs::line), nightOnly = r["night_only"] as Boolean)) ?: return
+                ruleCheck(p.check.lineProblems)
+            }
+            facts["rotation_lines"] is Map<*, *> -> {
+                val named = facts["rotation_lines"] as Map<*, *>
+                val cs = service()
+                val names = named.keys.map { it as String }
+                val p = checked(cs, cs.draft(((facts["cycle"] as Map<*, *>)["weeks"] as Number).toInt(), names.map { cs.line(named[it] as List<*>) })) ?: return
+                results["sequences_checked"] = CycleRules.startingSequences(p.weeks).map { seq -> seq.map { names[it] } }
+                results["allowed"] = p.check.lineProblems.isEmpty()
+            }
+            facts["rotation_lines"] is List<*> -> {
+                val cs = service()
+                checked(cs, cs.draft(((facts["cycle"] as Map<*, *>)["weeks"] as Number).toInt(), strings(facts["rotation_lines"]).map { restLine() }))
+                    ?.let { ruleCheck(it.check.lineProblems) }
+            }
+            facts["line"] is Map<*, *> -> {
+                val cs = service()
+                val weeks = ((facts["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+                val p = checked(cs, cs.draft(weeks, (0 until weeks).map { cs.lineFrom(facts["line"] as Map<*, *>, it) })) ?: return
+                ruleCheck(p.check.lineProblems)
+            }
+            else -> throw AssertionError("tests/TaiAdapter.kt does not map \"the cycle is checked\" for $facts")
+        }
+    }
+
+    private fun proposalResults(cs: CycleService, p: CycleProposal, lineProblemsOnly: Boolean) {
+        results["computed"] = true
+        results["problems"] = p.check.lineProblems.map(::problemFacts) +
+            if (lineProblemsOnly) emptyList() else p.check.coverageProblems.map { coverageFacts(it, cs.codes) }
+        results["night_only_rotations"] = p.nightOnlyRotations.mapValues { it.value.toLong() }
+        val infirmiers = p.rotations.filter { it.corps == "infirmiers" }
+        results["infirmiers_lines_per_rotation"] = infirmiers.map { it.lines.size.toLong() }.distinct().singleOrNull()
+        results["infirmiers_lines_cover_staffing_every_day"] = p.check.coverageProblems.none { it.corps == "infirmiers" }
+    }
+
+    private fun computeCycle() {
+        if (facts.containsKey("days")) {
+            // The example gives the computed cycle's days: the cycle as computed is checked like any other.
+            val cs = service()
+            val line = facts["line"]
+            check(line == 1L) { "fixture builds line 1 only" }
+            val p = checked(cs, cs.draft(1, listOf(cs.lineFrom(facts["days"] as Map<*, *>, 0)))) ?: return
+            proposalResults(cs, p, lineProblemsOnly = true)
+            return
+        }
+        val given = facts["service"] as Map<*, *>?
+        val cs = service(serviceFact = given, shiftTypes = given?.get("shift_types") ?: facts["shift_types"], staffing = (given?.get("staffing") ?: facts["staffing"]) as Map<*, *>?)
+        val weeks = ((facts["cycle"] as Map<*, *>?)?.get("weeks") as Number?)?.toInt() ?: 2
+        @Suppress("UNCHECKED_CAST")
+        val nightOnly = (facts["night_only_rotations"] as Map<String, Any?>?)?.mapValues { (it.value as Number?)?.toInt() }
+        when (val o = w.cycles.compute(w.admin, cs.service.id, weeks, nightOnly)) {
+            is Outcome.Done -> proposalResults(cs, o.value, lineProblemsOnly = false)
+            else -> { results["computed"] = false; results["reason"] = (o as? Outcome.Rejected)?.reason }
+        }
+    }
+
+    private fun changeDay() {
+        val cs = service(shiftTypes = listOf((facts["edit"] as Map<*, *>)["to"] as String))
+        val edit = facts["edit"] as Map<*, *>
+        val line = (edit["line"] as Number).toInt() - 1
+        // The computed cycle of the example: one rotation of rest lines, with no problem (checked below).
+        val before = cs.draft(line + 1, List(line + 1) { restLine() })
+        val computed = checked(cs, before) ?: return
+        check(computed.check.lineProblems.map(::problemFacts) == (facts["computed_cycle"] as Map<*, *>)["problems"]) { "fixture cycle differs from the example" }
+        check(before.rotations[0].lines[line][dayOf(edit["day"] as String).value - 1] == cs.entries(edit["from"])) { "fixture day differs" }
+        val changed = w.done(w.cycles.changeDay(w.admin, cs.service.id, before, 0, line, dayOf(edit["day"] as String), cs.entries(edit["to"]).single()))
+        val edited = CycleDrafts.withDay(before, 0, line, dayOf(edit["day"] as String), cs.entries(edit["to"]).single())
+        results["checks_run_again"] = changed.toDraft() == edited.copy(nightOnlyRotations = changed.nightOnlyRotations) &&
+            changed.check == CycleChecker.check(changed.weeks, changed.rotations, cs.setting(w)) && changed.check != computed.check
+    }
+
+    private fun assignAgent() {
+        val cs = service()
+        @Suppress("UNCHECKED_CAST")
+        val agentFacts = (facts["agent"] as Map<String, Any?>?).orEmpty()
+        val rotation = (facts["rotation"] as Map<*, *>?).orEmpty()
+        val agent = w.done(w.agentManagement.createAgent(w.admin, cs.service.id, w.newAgentDraft(agentFacts))).agent
+        val corps = rotation["corps"] as String? ?: agent.corps ?: FIXTURE_CORPS
+        w.done(w.cycles.create(w.admin, cs.service.id, cs.draft(1, listOf(restLine()), corps = corps, nightOnly = rotation["night_only"] as Boolean? ?: false)))
+        outcome(w.cycles.assign(w.admin, cs.service.id, agent.id, 0, 0))
+    }
+
+    private fun changeAndComputeRosters() {
+        val cs = service()
+        val cadre = w.cadre("Cadre of ${cs.service.name}")
+        w.done(w.hospital.assignCadre(w.admin, cs.service.id, cadre.id))
+        val computed = facts["computed_roster"] as Map<*, *>
+        val weeks = ((facts["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+        check(weeks == (computed["cycle_weeks"] as Number).toInt()) { "the computed roster used the service's cycle" }
+        w.done(w.cycles.create(cadre, cs.service.id, CycleDraft(weeks = weeks)))
+        val month = YearMonth.parse(computed["month"] as String)
+        w.done(w.cycles.computeRoster(cs.service.id, month))
+        w.done(w.cycles.update(cadre, cs.service.id, CycleDraft(weeks = 4)))
+        w.done(w.cycles.computeRoster(cs.service.id, month.plusMonths(1)))
+        w.store.rostersOfService(cs.service.id).forEach { r ->
+            results["roster_${r.period.toString().replace('-', '_')}_cycle_weeks"] = r.cycle?.weeks?.toLong()
+        }
+    }
+}
+
+// --- F-004 invariants -------------------------------------------------------------------
+
+private val cycleCodes = listOf("J12", "N12")
+private val restOrShift = listOf("J12", "N12", REST)
+
+/** A random line of 7 days, each J12, N12 or rest. */
+private fun Arb.Companion.line(): Arb<List<String>> = Arb.list(Arb.element(restOrShift), 7..7)
+
+/** The context facts of an invariant's context, as the generated scenarios set them. */
+private fun contextFacts(context: String): Map<String, Any?> =
+    if (context == "repos_quotidien_11h") mapOf("daily_rest_11h_agreement" to true) else emptyMap()
+
+/** Runs [block] on a fresh world with a cycle service of J12 and N12 (no staffing). */
+private fun <T> onCycleService(context: String, staffing: Map<*, *>? = null, block: (World, CycleService) -> T): T {
+    val w = World()
+    return block(w, w.cycleService(contextFacts(context), null, cycleCodes, staffing))
+}
+
+private fun hoursFact(h: Int): Long = h.toLong()
+
+fun cycleInvariants(): Map<String, Invariant> = mapOf(
+    "R-CYCLE-004" to Invariant(
+        arb = arbitrary { mapOf("service" to mapOf("code" to "CARDIO", "cycle" to mapOf("shift_types" to Arb.subsequence(cycleCodes).bind(), "weeks" to Arb.int(1..12).bind().toLong()))) },
+        holds = { f, context ->
+            val cycle = (f["service"] as Map<*, *>)["cycle"] as Map<*, *>
+            val w = World()
+            val cs = w.cycleService(contextFacts(context), "CARDIO", cycle["shift_types"], null)
+            val draft = CycleDraft(weeks = (cycle["weeks"] as Number).toInt())
+            val first = w.cycles.create(w.admin, cs.service.id, draft)
+            val second = w.cycles.create(w.admin, cs.service.id, draft)
+            first is Outcome.Done && second == Outcome.Rejected("service_already_has_a_cycle") &&
+                w.store.cycleOfService(cs.service.id)?.weeks == draft.weeks
+        },
+    ),
+    "R-CYCLE-005" to Invariant(
+        arb = arbitrary {
+            mapOf("service" to Arb.element("CARDIO", "PEDIA").bind(), "user" to mapOf("role" to Arb.element("admin", "cadre_de_sante", "agent").bind(), "services" to Arb.subsequence(listOf("CARDIO", "PEDIA")).bind()))
+        },
+        holds = { f, context ->
+            val w = World()
+            val u = f["user"] as Map<*, *>
+            val cs = w.cycleService(contextFacts(context), f["service"], null, null)
+            val actor = w.user(u["role"] as String).also { w.assignTo(it, strings(u["services"])) }
+            val expected = u["role"] == "admin" || (u["role"] == "cadre_de_sante" && f["service"] in strings(u["services"]))
+            val created = w.cycles.create(actor, cs.service.id, CycleDraft(weeks = 2)) is Outcome.Done
+            if (!created) w.done(w.cycles.create(w.admin, cs.service.id, CycleDraft(weeks = 2)))
+            created == expected && (w.cycles.update(actor, cs.service.id, CycleDraft(weeks = 3)) is Outcome.Done) == expected
+        },
+    ),
+    "R-CYCLE-006" to Invariant(
+        arb = arbitrary { mapOf("cycle" to mapOf("weeks" to Arb.int(1..12).bind().toLong())) },
+        holds = { f, _ ->
+            val weeks = ((f["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+            val days = CycleRules.days(weeks)
+            days.size == weeks * 7 && days.chunked(7).all { it.first() == DayOfWeek.MONDAY && it.last() == DayOfWeek.SUNDAY }
+        },
+    ),
+    "R-CYCLE-007" to Invariant(
+        arb = arbitrary {
+            val day: Any = when (Arb.int(0..2).bind()) {
+                0 -> Arb.element(listOf("J12", "N12", "M7", REST)).bind()
+                1 -> Arb.subsequence(listOf("J12", "N12", "M7")).bind()
+                else -> REST
+            }
+            mapOf("line_day" to day, "service_shift_types" to Arb.subsequence(cycleCodes).bind())
+        },
+        holds = { f, context ->
+            val w = World()
+            val cs = w.cycleService(contextFacts(context), null, f["service_shift_types"], null)
+            val day = f["line_day"]
+            val named = (if (day is List<*>) day.map { it as String } else listOf(day as String)).filter { it != REST }
+            val line = restLine().toMutableList().also { it[0] = cs.entries(day) }
+            when (val o = w.cycles.check(w.admin, cs.service.id, cs.draft(1, listOf(line)))) {
+                is Outcome.Rejected -> named.size > 1 && o.reason == "more_than_one_shift_in_a_day"
+                is Outcome.Done -> named.size <= 1 &&
+                    CycleChecker.dayContentProblems(0, o.value.rotations[0], cs.setting(w)).map { it.reason } ==
+                    named.filter { it !in cs.ids }.map { "unknown_shift_type" }
+                else -> false
+            }
+        },
+    ),
+    "R-CYCLE-008" to Invariant(
+        arb = arbitrary { mapOf("agent" to mapOf("full_time" to Arb.boolean().bind())) },
+        holds = { f, context ->
+            val results = LinkedHashMap<String, Any?>()
+            CycleSteps(World(), contextFacts(context) + f, results).perform("the agent is assigned to a cycle line")
+            results["allowed"] == (f["agent"] as Map<*, *>)["full_time"] &&
+                (results["allowed"] == true || results["reason"] == "part_time_not_handled")
+        },
+    ),
+    "R-CYCLE-027" to Invariant(
+        arb = arbitrary { mapOf("days" to dayNames.associate { "W1 $it" to Arb.element(restOrShift).bind() }, "line" to 1L) },
+        holds = { f, context ->
+            val w = World()
+            val cs = w.cycleService(contextFacts(context), null, f["shift_types"] ?: cycleCodes, null)
+            run {
+                val o = w.cycles.check(w.admin, cs.service.id, cs.draft(1, listOf(cs.lineFrom(f["days"] as Map<*, *>, 0))))
+                // Checked before saving: nothing is saved, and every day-level problem names its line and day.
+                o is Outcome.Done && w.store.cycleOfService(cs.service.id) == null &&
+                    // Every problem names its line, day and rule; the cycle's average (R-WEEKLY-003) belongs to no single line or day.
+                    o.value.check.lineProblems.all { it.rule.startsWith("R-") && it.rotation == 0 && (if (it.rule == "R-WEEKLY-003") it.line == null && it.day == null else it.line == 0 && it.day != null) }
+            }
+        },
+    ),
+    "R-CYCLE-010" to Invariant(
+        arb = arbitrary { mapOf("cycle" to mapOf("weeks" to 1L), "line" to dayNames.associate { "W1 $it" to Arb.element(restOrShift).bind() }) },
+        holds = { f, context ->
+            onCycleService(context) { w, cs ->
+                // The cycle repeats: one week, or the same week twice, gives daily-rest problems on the same days.
+                val week = cs.lineFrom(f["line"] as Map<*, *>, 0)
+                val setting = cs.setting(w)
+                val one = w.done(w.cycles.check(w.admin, cs.service.id, cs.draft(1, listOf(week))))
+                val two = w.done(w.cycles.check(w.admin, cs.service.id, cs.draft(2, listOf(week, week))))
+                val oneWeek = CycleChecker.dailyRestProblems(0, 1, one.rotations[0], setting)
+                // In a one-week cycle, a short rest ending on Monday crosses from the cycle's end back to its start.
+                oneWeek.map { it.day }.toSet() == CycleChecker.dailyRestProblems(0, 2, two.rotations[0], setting).map { it.day }.toSet() &&
+                    oneWeek.all { (it.reason == "daily_rest_between_last_and_first_day") == (it.day == DayOfWeek.MONDAY) }
+            }
+        },
+    ),
+    "R-CYCLE-011" to Invariant(
+        // A start and an end that differ (an end before the start is the next day).
+        arb = arbitrary {
+            val start = Arb.int(0..95).bind() * 15
+            mapOf("shift_type" to mapOf("code" to "X", "start_time" to ShiftTimes.clock(start), "end_time" to ShiftTimes.clock((start + Arb.int(1..95).bind() * 15) % 1440)))
+        },
+        holds = { f, _ ->
+            val t = f["shift_type"] as Map<*, *>
+            val start = minutes(t["start_time"])
+            val end = minutes(t["end_time"])
+            CycleRules.countedMinutes(ShiftTimes(start, end)) == (end - start).mod(1440)
+        },
+    ),
+    "R-CYCLE-012" to Invariant(
+        arb = arbitrary {
+            val weeks = Arb.int(1..4).bind()
+            mapOf("cycle_weeks" to weeks.toLong(), "scheduled_hours_per_week" to List(weeks) { hoursFact(Arb.int(0..48).bind()) })
+        },
+        holds = { f, _ ->
+            val hours = (f["scheduled_hours_per_week"] as List<*>).map { (it as Number).toLong() }
+            // No lower target: any average up to 39 h is allowed.
+            (CycleRules.averageReason(hours.map { it * 60 }) == null) == (hours.sum() <= 39 * hours.size)
+        },
+    ),
+    "R-CYCLE-013" to Invariant(
+        arb = arbitrary { mapOf("service" to mapOf("annualised" to Arb.boolean().bind())) },
+        holds = { f, context ->
+            val annualised = (f["service"] as Map<*, *>)["annualised"] == true
+            val w = World()
+            val cs = w.cycleService(contextFacts(context), f["service"], null, null)
+            val created = w.cycles.create(w.admin, cs.service.id, CycleDraft(weeks = 1))
+            val computed = w.cycles.compute(w.admin, cs.service.id, 1, null)
+            val refused = Outcome.Rejected("service_is_annualised")
+            if (annualised) created == refused && computed == refused && w.cycles.check(w.admin, cs.service.id, CycleDraft(weeks = 1)) == refused
+            else created is Outcome.Done && computed is Outcome.Done
+        },
+    ),
+    "R-CYCLE-014" to Invariant(
+        arb = arbitrary { mapOf("cycle" to mapOf("weeks" to Arb.int(1..12).bind().toLong()), "new_weeks" to Arb.int(1..12).bind().toLong(), "delete" to Arb.boolean().bind()) },
+        holds = { f, context ->
+            val w = World()
+            val cs = w.cycleService(contextFacts(context), "CARDIO", null, null)
+            val weeks = ((f["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+            w.done(w.cycles.create(w.admin, cs.service.id, CycleDraft(weeks = weeks)))
+            val first = w.done(w.cycles.computeRoster(cs.service.id, YearMonth.of(2027, 1)))
+            // The examples change the cycle to 4 weeks.
+            val newWeeks = (f["new_weeks"] as Number?)?.toInt() ?: 4
+            if (f["delete"] == true) w.done(w.cycles.delete(w.admin, cs.service.id))
+            else w.done(w.cycles.update(w.admin, cs.service.id, CycleDraft(weeks = newWeeks)))
+            val kept = w.store.rostersOfService(cs.service.id).single { it.id == first.id }.cycle?.weeks == weeks
+            val next = w.cycles.computeRoster(cs.service.id, YearMonth.of(2027, 2))
+            kept && if (f["delete"] == true) next is Outcome.Rejected else (next as Outcome.Done).value.cycle?.weeks == newWeeks
+        },
+    ),
+    "R-CYCLE-015" to Invariant(
+        arb = arbitrary {
+            mapOf("service" to mapOf(
+                "shift_types" to mapOf("J12" to "07:00-19:00", "N12" to "19:00-07:00"),
+                "staffing" to mapOf("J12" to mapOf("infirmiers" to Arb.int(0..2).bind().toLong()), "N12" to mapOf("infirmiers" to Arb.int(0..1).bind().toLong())),
+            ))
+        },
+        holds = { f, context ->
+            if (!f.containsKey("service")) {
+                val results = LinkedHashMap<String, Any?>()
+                CycleSteps(World(), contextFacts(context) + f, results).perform("the user changes the day")
+                return@Invariant results["checks_run_again"] == true
+            }
+            val given = f["service"] as Map<*, *>
+            val w = World()
+            val cs = w.cycleService(contextFacts(context), null, given["shift_types"], given["staffing"] as Map<*, *>)
+            when (val o = w.cycles.compute(w.admin, cs.service.id, 2, null)) {
+                is Outcome.Done -> {
+                    val p = o.value
+                    // What is computed is checked, and checked again after any change by hand.
+                    val first = p.rotations.firstOrNull()
+                    val changed = if (first == null) p else w.done(w.cycles.changeDay(w.admin, cs.service.id, p.toDraft(), 0, 0, DayOfWeek.MONDAY, REST))
+                    p.check.valid && p.check == CycleChecker.check(p.weeks, p.rotations, cs.setting(w)) &&
+                        changed.check == CycleChecker.check(changed.weeks, changed.rotations, cs.setting(w))
+                }
+                else -> false
+            }
+        },
+    ),
+    "R-CYCLE-016" to Invariant(
+        arb = arbitrary {
+            val weeks = Arb.int(1..12).bind()
+            mapOf("cycle" to mapOf("weeks" to weeks.toLong()), "starting_line" to Arb.int(0 until weeks).bind().toLong(), "lines" to Arb.int(1..13).bind().toLong())
+        },
+        holds = { f, context ->
+            val weeks = ((f["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+            // The examples name the lines (rotation_lines) and the agent's starting line by name.
+            val names = strings(f["rotation_lines"])
+            val start = (f["starting_line"] as Number?)?.toInt() ?: names.indexOf((f["agent"] as Map<*, *>?)?.get("starting_line")).coerceAtLeast(0)
+            val lines = (f["lines"] as Number?)?.toInt() ?: names.size.takeIf { it > 0 } ?: weeks
+            val sequence = (1..2 * weeks).map { CycleRules.lineOfWeek(start, it, weeks) }
+            // Next line each week, back to the first after the last: each line once per cycle, in order.
+            val rotates = sequence.take(weeks).toSet().size == weeks && sequence.zipWithNext().all { (a, b) -> b == (a + 1) % weeks } && sequence[0] == start
+            onCycleService(context) { w, cs ->
+                val o = w.cycles.check(w.admin, cs.service.id, cs.draft(weeks, List(lines) { restLine() }))
+                rotates && (o is Outcome.Done) == (lines == weeks) && (lines == weeks || o == Outcome.Rejected("rotation_lines_differ_from_cycle_weeks"))
+            }
+        },
+    ),
+    "R-CYCLE-017" to Invariant(
+        arb = arbitrary { mapOf("agent" to mapOf("corps" to Arb.element(corpsValues).bind()), "rotation" to mapOf("corps" to Arb.element(corpsValues).bind())) },
+        holds = { f, context ->
+            val results = LinkedHashMap<String, Any?>()
+            val w = World()
+            CycleSteps(w, contextFacts(context) + f, results).perform("the agent is assigned to the rotation")
+            val sameCorps = (f["agent"] as Map<*, *>)["corps"] == (f["rotation"] as Map<*, *>)["corps"]
+            // An agent assigned, then moved to the other corps, no longer follows the rotation.
+            val stays = if (!sameCorps) true else {
+                val agent = w.store.agents().single()
+                val other = corpsValues.first { it != agent.corps }
+                w.done(w.agentManagement.updateAgent(w.admin, agent.id) { it.copy(corps = other) })
+                w.done(w.cycles.cycle(w.admin, agent.serviceId!!))!!.cycle.assignments.isEmpty()
+            }
+            results["allowed"] == sameCorps && stays
+        },
+    ),
+    "R-CYCLE-018" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                "cycle" to mapOf("weeks" to Arb.int(1..4).bind().toLong()),
+                "shift_types" to mapOf("J12" to "07:00-19:00", "N12" to "19:00-07:00"),
+                "staffing" to mapOf("J12" to mapOf("infirmiers" to Arb.int(0..2).bind().toLong(), "aides_soignants" to Arb.int(0..1).bind().toLong()), "N12" to mapOf("infirmiers" to Arb.int(0..1).bind().toLong())),
+            )
+        },
+        holds = { f, context ->
+            val w = World()
+            val cs = w.cycleService(contextFacts(context), null, f["shift_types"], f["staffing"] as Map<*, *>)
+            val weeks = ((f["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+            val o = w.cycles.compute(w.admin, cs.service.id, weeks, null)
+            // Computed: every rotation has the cycle's weeks as lines, and the staffing is met with no problem at all.
+            // A 1-week cycle repeats the same week, so an agent who works a Sunday never rests one: with weekend
+            // staffing, no number of rotations can follow R-REST-004, and the computation says so.
+            when (o) {
+                is Outcome.Done -> o.value.rotations.all { it.lines.size == weeks } && o.value.check.valid
+                is Outcome.Rejected -> weeks == 1 && o.reason == "staffing_cannot_be_met" &&
+                    ((f["staffing"] as Map<*, *>).values.any { (it as Map<*, *>).values.any { n -> (n as Number).toLong() > 0 } })
+                else -> false
+            }
+        },
+    ),
+    "R-CYCLE-019" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                "infirmiers_lines_on_J12" to Arb.subsequence(dayNames).bind().associateWith { Arb.int(0..5).bind().toLong() },
+                "staffing" to mapOf("J12" to mapOf("weekday" to mapOf("infirmiers" to Arb.int(0..5).bind().toLong()), "weekend" to mapOf("infirmiers" to Arb.int(0..5).bind().toLong()))),
+            )
+        },
+        holds = { f, context ->
+            val results = LinkedHashMap<String, Any?>()
+            CycleSteps(World(), contextFacts(context) + f, results).perform("the cycle is checked")
+            val staffing = (f["staffing"] as Map<*, *>)["J12"] as Map<*, *>
+            val expected = (f["infirmiers_lines_on_J12"] as Map<*, *>).entries.mapNotNull { (day, n) ->
+                val kind = if (day == "Sat" || day == "Sun") "weekend" else "weekday"
+                val required = ((staffing[kind] as Map<*, *>)["infirmiers"] as Number).toLong()
+                if (required != n) Triple(day, required, n) else null
+            }
+            (results["problems"] as List<*>).map { (it as Map<*, *>).let { p -> Triple(p["day"], p["expected"], p["actual"]) } }.toSet() == expected.toSet()
+        },
+    ),
+    "R-CYCLE-020" to Invariant(
+        // Half the draws are all-rest lines, which have no problem: both branches (valid, draft) are drawn.
+        arb = arbitrary { mapOf("line" to if (Arb.boolean().bind()) List(7) { REST } else Arb.line().bind()) },
+        holds = { f, context ->
+            val cycle = f["cycle"] as Map<*, *>?
+            if (cycle != null) {
+                // The examples: a cycle with problems is saved as a draft; a draft cannot be used to compute a roster.
+                val results = LinkedHashMap<String, Any?>()
+                val steps = CycleSteps(World(), contextFacts(context) + f, results)
+                return@Invariant if (cycle.containsKey("problems")) steps.perform("the cycle is saved") && results["saved"] == true && results["status"] == "draft"
+                else steps.perform("a roster is computed from the cycle") && results["allowed"] == false
+            }
+            onCycleService(context) { w, cs ->
+                val saved = w.cycles.create(w.admin, cs.service.id, cs.draft(1, listOf(cs.line(f["line"] as List<*>))))
+                // Saved whatever its problems; a draft cannot be used to compute a roster.
+                saved is Outcome.Done && (saved.value.check.status.code == "draft") == !saved.value.check.valid &&
+                    (w.cycles.computeRoster(cs.service.id, YearMonth.of(2027, 1)) is Outcome.Done) == saved.value.check.valid
+            }
+        },
+    ),
+    "R-CYCLE-021" to Invariant(
+        arb = arbitrary {
+            mapOf("rotation" to mapOf("night_only" to Arb.boolean().bind(), "lines" to listOf(Arb.line().bind())), "agent" to mapOf("team" to Arb.element(Team.entries.map { it.code }).bind()))
+        },
+        holds = { f, context ->
+            val r = f["rotation"] as Map<*, *>
+            val nightOnly = r["night_only"] == true
+            val line = ((r["lines"] as List<*>?)?.single() as List<*>?) ?: List(7) { REST }
+            val dayShifts = onCycleService(context) { w, cs ->
+                val p = w.done(w.cycles.check(w.admin, cs.service.id, cs.draft(1, listOf(cs.line(line)), nightOnly = nightOnly)))
+                CycleChecker.nightOnlyProblems(0, p.rotations[0], cs.setting(w)).size
+            }
+            val results = LinkedHashMap<String, Any?>()
+            CycleSteps(World(), contextFacts(context) + mapOf("agent" to (f["agent"] ?: emptyMap<String, Any?>()), "rotation" to mapOf("night_only" to nightOnly)), results)
+                .perform("the agent is assigned to the rotation")
+            val team = (f["agent"] as Map<*, *>?)?.get("team")
+            dayShifts == (if (nightOnly) line.count { it == "J12" } else 0) &&
+                results["allowed"] == (team != "nuit" || nightOnly)
+        },
+    ),
+    "R-CYCLE-022" to Invariant(
+        arb = arbitrary {
+            val weeks = Arb.int(1..3).bind()
+            mapOf("cycle" to mapOf("weeks" to weeks.toLong(), "rotations" to List(Arb.int(0..2).bind()) {
+                mapOf("corps" to Arb.element(corpsValues).bind(), "night_only" to Arb.boolean().bind(), "lines" to List(weeks) { Arb.line().bind() })
+            }))
+        },
+        holds = { f, context ->
+            val results = LinkedHashMap<String, Any?>()
+            CycleSteps(World(), contextFacts(context) + f, results).perform("the cycle is saved")
+            results["saved"] == true && results["saved_fields_include"] == listOf("weeks", "rotations")
+        },
+    ),
+    "R-CYCLE-023" to Invariant(
+        arb = arbitrary { mapOf("cycle" to mapOf("weeks" to Arb.int(1..4).bind().toLong()), "start_line" to Arb.line().bind()) },
+        holds = { f, context ->
+            val weeks = ((f["cycle"] as Map<*, *>)["weeks"] as Number).toInt()
+            onCycleService(context) { w, cs ->
+                // A rotation whose first line is the given one and whose others are rest: whatever the agent's
+                // starting line, the problems found are the same as for the rotation rotated to start there.
+                // The example names its lines (rotation_lines); drawn facts give the first line, the others rest.
+                val named = f["rotation_lines"] as Map<*, *>?
+                val lines = named?.values?.map { cs.line(it as List<*>) } ?: (listOf(cs.line(f["start_line"] as List<*>)) + List(weeks - 1) { restLine() })
+                val base = w.done(w.cycles.check(w.admin, cs.service.id, cs.draft(weeks, lines))).check.lineProblems.map { it.rule to it.reason }.toSet()
+                CycleRules.startingSequences(weeks) == (0 until weeks).map { s -> (0 until weeks).map { (s + it) % weeks } } &&
+                    (0 until weeks).all { s ->
+                        val rotated = (0 until weeks).map { lines[(s + it) % weeks] }
+                        w.done(w.cycles.check(w.admin, cs.service.id, cs.draft(weeks, rotated))).check.lineProblems.map { it.rule to it.reason }.toSet() == base
+                    }
+            }
+        },
+    ),
+    "R-CYCLE-024" to Invariant(
+        arb = arbitrary { mapOf("night_only_rotations" to Arb.subsequence(corpsValues).bind().associateWith { Arb.int(0..2).bind().toLong() }) },
+        holds = { f, context ->
+            onCycleService(context) { w, cs ->
+                @Suppress("UNCHECKED_CAST")
+                val asked = (f["night_only_rotations"] as Map<String, Number>).mapValues { it.value.toInt() }
+                val p = w.done(w.cycles.compute(w.admin, cs.service.id, 1, asked))
+                corpsValues.all { c -> p.nightOnlyRotations[c] == (asked[c] ?: 0) && p.rotations.count { it.corps == c && it.nightOnly } == (asked[c] ?: 0) }
+            }
+        },
+    ),
+    "R-CYCLE-026" to Invariant(
+        arb = arbitrary {
+            val start = LocalDateTime.of(2026, 3, 1, 0, 0).plusMinutes(Arb.int(0..(3 * 96)).bind() * 15L)
+            mapOf("day" to "2026-03-02", "shifts" to listOf(mapOf("code" to "X", "start" to start.toString(), "end" to start.plusMinutes(Arb.int(1..48).bind() * 15L).toString())))
+        },
+        holds = { f, _ ->
+            val shifts = (f["shifts"] as List<*>).map { s -> (s as Map<*, *>).let { LocalDateTime.parse(it["start"] as String) to LocalDateTime.parse(it["end"] as String) } }
+            val day = LocalDate.parse(f["day"] as String)
+            // A day is a rest day when no shift starts on it.
+            CycleRules.isRestDay(day, shifts) == shifts.none { it.first.toLocalDate() == day }
+        },
+    ),
+    "R-CYCLE-028" to Invariant(
+        arb = arbitrary { mapOf("service" to buildMap { put("annualised", false); if (Arb.boolean().bind()) put("cycle", mapOf("weeks" to Arb.int(1..12).bind().toLong())) }) },
+        holds = { f, context ->
+            val results = LinkedHashMap<String, Any?>()
+            val w = World()
+            CycleSteps(w, contextFacts(context) + f, results).perform("the service is made annualised")
+            val hasCycle = (f["service"] as Map<*, *>).containsKey("cycle")
+            // Refused while the cycle exists; once it is deleted, the service can be annualised.
+            val serviceId = w.store.services().single().id
+            val afterDelete = !hasCycle || (w.done(w.cycles.delete(w.admin, serviceId)).let { true } &&
+                w.hospital.updateService(w.admin, serviceId) { it.copy(annualised = true, collectiveAgreement = it.collectiveAgreement ?: FormalRecord(LocalDate.of(2026, 1, 15), "ACC-FIXTURE")) } is Outcome.Done)
+            results["allowed"] == !hasCycle && (!hasCycle || results["reason"] == "service_has_a_cycle") && afterDelete
+        },
+    ),
+    "R-REST-003" to Invariant(
+        arb = arbitrary { mapOf("longest_rest_in_week_hours" to Arb.int(0..72).bind().toLong()) },
+        holds = { f, _ -> (CycleRules.weeklyRestReason((f["longest_rest_in_week_hours"] as Number).toLong() * 60) == null) == ((f["longest_rest_in_week_hours"] as Number).toLong() >= 36) },
+    ),
+    "R-REST-004" to Invariant(
+        arb = arbitrary { mapOf("rest_days_in_two_weeks" to Arb.subsequence((0 until 14).map { "${dayNames[it % 7]} W${it / 7 + 1}" }).bind()) },
+        holds = { f, _ ->
+            val days = strings(f["rest_days_in_two_weeks"]).map { val (d, wk) = it.split(" "); (wk.removePrefix("W").toInt() - 1) * 7 + dayNames.indexOf(d) }.toSet()
+            val reason = CycleRules.fortnightRestReason(days)
+            // Two rest days in a row, one of them a Sunday (the fortnight's Sundays are its days 6 and 13).
+            val sundayPair = (0 until 13).any { a -> a in days && a + 1 in days && (a == 6 || a + 1 == 6 || a == 13 || a + 1 == 13) }
+            reason == when {
+                days.size < 4 -> "fewer_than_4_rest_days"
+                !sundayPair -> "no_consecutive_pair_with_sunday"
+                else -> null
+            }
+        },
+    ),
+    "R-REST-005" to Invariant(
+        arb = arbitrary {
+            mapOf("cycle_start" to "2026-03-02", "rest_days" to Arb.subsequence((0 until 42).map { LocalDate.of(2026, 3, 2).plusDays(it.toLong()).toString() }).bind(), "date" to LocalDate.of(2026, 3, 2).plusDays(Arb.int(0..41).bind().toLong()).toString())
+        },
+        holds = { f, _ ->
+            val start = LocalDate.parse(f["cycle_start"] as String)
+            val date = LocalDate.parse(f["date"] as String? ?: f["cycle_start"] as String)
+            val fortnight = CycleRules.fortnightStart(start, date)
+            val rest = strings(f["rest_days"]).map(LocalDate::parse)
+            // Fixed fortnights from the cycle start: the fortnight of a date starts a multiple of 14 days after it.
+            // Rest days outside the fortnight do not count for it.
+            java.time.temporal.ChronoUnit.DAYS.between(start, fortnight) % 14 == 0L && !date.isBefore(fortnight) && date.isBefore(fortnight.plusDays(14)) &&
+                CycleRules.fortnightRestReason(fortnight, rest) == CycleRules.fortnightRestReason(fortnight, rest.filter { !it.isBefore(fortnight) && it.isBefore(fortnight.plusDays(14)) })
+        },
+    ),
+    "R-WEEKLY-001" to Invariant(
+        arb = arbitrary { mapOf("hours_in_7_days_incl_overtime" to Arb.int(0..72).bind().toLong()) },
+        holds = { f, _ ->
+            // Every window given (one, or several as in the examples) is checked.
+            val windows = f.filterKeys { it.startsWith("hours_") }.values.map { (it as Number).toLong() }
+            windows.all { CycleRules.rollingWindowReason(it * 60) == null } == windows.all { it <= 48 }
+        },
+    ),
+    "R-WEEKLY-002" to Invariant(
+        arb = arbitrary { mapOf("scheduled_hours_in_week" to Arb.int(0..72).bind().toLong()) },
+        holds = { f, _ -> (CycleRules.weeklyHoursReason((f["scheduled_hours_in_week"] as Number).toLong() * 60) == null) == ((f["scheduled_hours_in_week"] as Number).toLong() <= 44) },
+    ),
+    "R-WEEKLY-003" to Invariant(
+        arb = arbitrary {
+            val weeks = Arb.int(1..6).bind()
+            mapOf("cycle_weeks" to weeks.toLong(), "scheduled_hours_per_week" to List(weeks) { Arb.int(0..48).bind().toLong() })
+        },
+        holds = { f, _ ->
+            val hours = (f["scheduled_hours_per_week"] as List<*>).map { (it as Number).toLong() }
+            (CycleRules.averageReason(hours.map { it * 60 }) == null) == (hours.sum() <= 39 * hours.size)
         },
     ),
 )

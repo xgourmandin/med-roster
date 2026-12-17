@@ -24,12 +24,14 @@ import medroster.api.ErrorDto
 import medroster.api.SupabaseAgentAccounts
 import medroster.api.SupabaseAuthenticator
 import medroster.api.agentRoutes
+import medroster.api.cycleRoutes
 import medroster.api.shiftRoutes
 import medroster.api.UserPrincipal
 import medroster.api.hospitalRoutes
 import medroster.hospital.AgentAccounts
 import medroster.hospital.AgentManagement
 import medroster.hospital.HospitalAdmin
+import medroster.hospital.ServiceCycles
 import medroster.hospital.ServiceShifts
 import medroster.hospital.HospitalStore
 import medroster.hospital.InMemoryHospitalStore
@@ -46,7 +48,7 @@ fun main() {
     val store = store()
     val authenticator = SupabaseAuthenticator(supabaseUrl, store)
     val agents = AgentManagement(store, accounts(supabaseUrl, store))
-    embeddedServer(Netty, port = port) { module(HospitalAdmin(store), authenticator, agents, ServiceShifts(store)) }.start(wait = true)
+    embeddedServer(Netty, port = port) { HospitalAdmin(store).let { hospital -> module(hospital, authenticator, agents, ServiceShifts(store), ServiceCycles(store, hospital)) } }.start(wait = true)
 }
 
 /**
@@ -84,6 +86,7 @@ fun Application.module(
     authenticator: Authenticator? = null,
     agents: AgentManagement? = null,
     shifts: ServiceShifts? = null,
+    cycles: ServiceCycles? = null,
 ) {
     install(ContentNegotiation) { json() }
     install(StatusPages) {
@@ -102,5 +105,6 @@ fun Application.module(
         if (hospital != null && authenticator != null) hospitalRoutes(hospital)
         if (agents != null && authenticator != null) agentRoutes(agents)
         if (shifts != null && authenticator != null) shiftRoutes(shifts)
+        if (cycles != null && authenticator != null) cycleRoutes(cycles)
     }
 }

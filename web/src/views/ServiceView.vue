@@ -6,10 +6,11 @@ import { errorMessage, hospitalApi, type Cadre, type Service } from '@/lib/hospi
 import ServiceDetailsForm from '@/components/ServiceDetailsForm.vue'
 import ShiftTypesEditor from '@/components/ShiftTypesEditor.vue'
 import ServiceAgents from '@/components/ServiceAgents.vue'
+import CycleEditor from '@/components/CycleEditor.vue'
 import AppIcon from '@/components/AppIcon.vue'
 
 // One service: its details (admins edit, its cadres read), its shift types and
-// staffing, and its agents (admins and its cadres manage both).
+// staffing, its agents and its work cycle (admins and its cadres manage them).
 
 const route = useRoute()
 const router = useRouter()
@@ -23,11 +24,12 @@ const cadres = ref<Cadre[] | null>(null)
 const error = ref('')
 const loading = ref(false)
 
-type Tab = 'details' | 'shifts' | 'agents'
+type Tab = 'details' | 'shifts' | 'agents' | 'cycle'
 const tabs: { key: Tab; label: string }[] = [
   { key: 'details', label: 'Informations' },
   { key: 'shifts', label: 'Postes et effectifs' },
   { key: 'agents', label: 'Agents' },
+  { key: 'cycle', label: 'Cycle de travail' },
 ]
 const tab = ref<Tab>('details')
 
@@ -126,7 +128,8 @@ async function deleted() {
         @deleted="deleted"
       />
       <ShiftTypesEditor v-else-if="tab === 'shifts'" :service-id="service.id" />
-      <ServiceAgents v-else :service-id="service.id" />
+      <ServiceAgents v-else-if="tab === 'agents'" :service-id="service.id" />
+      <CycleEditor v-else :service-id="service.id" />
     </template>
   </div>
 </template>

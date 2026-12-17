@@ -434,7 +434,7 @@ rules:
       - given: { line: 1, days: { "W1 Mon": N12, "W1 Tue": J12 }, shift_types: { N12: "19:00-07:00", J12: "07:00-19:00" } }
         when: the cycle is computed
         then: { problems: [{ line: 1, day: "W1 Tue", rule: R-REST-001 }] }
-      - given: { line: 1, days: { "W1 Mon": J12, "W1 Tue": J12, "W1 Wed": J12, "W1 Fri": M4 }, shift_types: { J12: "07:00-19:00", M4: "08:00-12:00" } }
+      - given: { line: 1, days: { "W1 Mon": J12, "W1 Tue": J12, "W1 Wed": J12, "W1 Fri": M4 }, shift_types: { J12: "07:00-19:00", M4: "19:00-23:00" } }
         when: the cycle is computed
         then: { problems: [{ rule: R-WEEKLY-003 }] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 14:05 (F-004 point 2: yes, the average problem names only the rotation)" }

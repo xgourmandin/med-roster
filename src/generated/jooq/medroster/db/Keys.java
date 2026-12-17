@@ -6,21 +6,25 @@ package medroster.db;
 
 import medroster.db.tables.Agents;
 import medroster.db.tables.AppUsers;
+import medroster.db.tables.CycleAssignments;
 import medroster.db.tables.HospitalConfiguration;
 import medroster.db.tables.RosterAgents;
 import medroster.db.tables.RosterShiftTypes;
 import medroster.db.tables.Rosters;
 import medroster.db.tables.ServiceCadres;
+import medroster.db.tables.ServiceCycles;
 import medroster.db.tables.Services;
 import medroster.db.tables.ShiftStaffing;
 import medroster.db.tables.ShiftTypes;
 import medroster.db.tables.records.AgentsRecord;
 import medroster.db.tables.records.AppUsersRecord;
+import medroster.db.tables.records.CycleAssignmentsRecord;
 import medroster.db.tables.records.HospitalConfigurationRecord;
 import medroster.db.tables.records.RosterAgentsRecord;
 import medroster.db.tables.records.RosterShiftTypesRecord;
 import medroster.db.tables.records.RostersRecord;
 import medroster.db.tables.records.ServiceCadresRecord;
+import medroster.db.tables.records.ServiceCyclesRecord;
 import medroster.db.tables.records.ServicesRecord;
 import medroster.db.tables.records.ShiftStaffingRecord;
 import medroster.db.tables.records.ShiftTypesRecord;
@@ -46,12 +50,15 @@ public class Keys {
 
     public static final UniqueKey<AgentsRecord> AGENTS_PKEY = Internal.createUniqueKey(Agents.AGENTS, DSL.name("agents_pkey"), new TableField[] { Agents.AGENTS.ID }, true);
     public static final UniqueKey<AppUsersRecord> APP_USERS_PKEY = Internal.createUniqueKey(AppUsers.APP_USERS, DSL.name("app_users_pkey"), new TableField[] { AppUsers.APP_USERS.ID }, true);
+    public static final UniqueKey<CycleAssignmentsRecord> CYCLE_ASSIGNMENTS_PKEY = Internal.createUniqueKey(CycleAssignments.CYCLE_ASSIGNMENTS, DSL.name("cycle_assignments_pkey"), new TableField[] { CycleAssignments.CYCLE_ASSIGNMENTS.AGENT_ID }, true);
     public static final UniqueKey<HospitalConfigurationRecord> HOSPITAL_CONFIGURATION_PKEY = Internal.createUniqueKey(HospitalConfiguration.HOSPITAL_CONFIGURATION, DSL.name("hospital_configuration_pkey"), new TableField[] { HospitalConfiguration.HOSPITAL_CONFIGURATION.ID }, true);
     public static final UniqueKey<RosterAgentsRecord> ROSTER_AGENTS_PKEY = Internal.createUniqueKey(RosterAgents.ROSTER_AGENTS, DSL.name("roster_agents_pkey"), new TableField[] { RosterAgents.ROSTER_AGENTS.ROSTER_ID, RosterAgents.ROSTER_AGENTS.AGENT_ID }, true);
     public static final UniqueKey<RosterShiftTypesRecord> ROSTER_SHIFT_TYPES_PKEY = Internal.createUniqueKey(RosterShiftTypes.ROSTER_SHIFT_TYPES, DSL.name("roster_shift_types_pkey"), new TableField[] { RosterShiftTypes.ROSTER_SHIFT_TYPES.ROSTER_ID, RosterShiftTypes.ROSTER_SHIFT_TYPES.POSITION }, true);
     public static final UniqueKey<RostersRecord> ROSTERS_PKEY = Internal.createUniqueKey(Rosters.ROSTERS, DSL.name("rosters_pkey"), new TableField[] { Rosters.ROSTERS.ID }, true);
     public static final UniqueKey<RostersRecord> ROSTERS_SERVICE_ID_PERIOD_KEY = Internal.createUniqueKey(Rosters.ROSTERS, DSL.name("rosters_service_id_period_key"), new TableField[] { Rosters.ROSTERS.SERVICE_ID, Rosters.ROSTERS.PERIOD }, true);
     public static final UniqueKey<ServiceCadresRecord> SERVICE_CADRES_PKEY = Internal.createUniqueKey(ServiceCadres.SERVICE_CADRES, DSL.name("service_cadres_pkey"), new TableField[] { ServiceCadres.SERVICE_CADRES.SERVICE_ID, ServiceCadres.SERVICE_CADRES.USER_ID }, true);
+    public static final UniqueKey<ServiceCyclesRecord> SERVICE_CYCLES_PKEY = Internal.createUniqueKey(ServiceCycles.SERVICE_CYCLES, DSL.name("service_cycles_pkey"), new TableField[] { ServiceCycles.SERVICE_CYCLES.ID }, true);
+    public static final UniqueKey<ServiceCyclesRecord> SERVICE_CYCLES_SERVICE_ID_KEY = Internal.createUniqueKey(ServiceCycles.SERVICE_CYCLES, DSL.name("service_cycles_service_id_key"), new TableField[] { ServiceCycles.SERVICE_CYCLES.SERVICE_ID }, true);
     public static final UniqueKey<ServicesRecord> SERVICES_PKEY = Internal.createUniqueKey(Services.SERVICES, DSL.name("services_pkey"), new TableField[] { Services.SERVICES.ID }, true);
     public static final UniqueKey<ShiftStaffingRecord> SHIFT_STAFFING_PKEY = Internal.createUniqueKey(ShiftStaffing.SHIFT_STAFFING, DSL.name("shift_staffing_pkey"), new TableField[] { ShiftStaffing.SHIFT_STAFFING.SHIFT_TYPE_ID, ShiftStaffing.SHIFT_STAFFING.DAY_KIND, ShiftStaffing.SHIFT_STAFFING.CORPS }, true);
     public static final UniqueKey<ShiftTypesRecord> SHIFT_TYPES_PKEY = Internal.createUniqueKey(ShiftTypes.SHIFT_TYPES, DSL.name("shift_types_pkey"), new TableField[] { ShiftTypes.SHIFT_TYPES.ID }, true);
@@ -62,12 +69,15 @@ public class Keys {
 
     public static final ForeignKey<AgentsRecord, ServicesRecord> AGENTS__AGENTS_SERVICE_ID_FKEY = Internal.createForeignKey(Agents.AGENTS, DSL.name("agents_service_id_fkey"), new TableField[] { Agents.AGENTS.SERVICE_ID }, Keys.SERVICES_PKEY, new TableField[] { Services.SERVICES.ID }, true, ForeignKeyRule.SET_NULL, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<AgentsRecord, AppUsersRecord> AGENTS__AGENTS_USER_FKEY = Internal.createForeignKey(Agents.AGENTS, DSL.name("agents_user_fkey"), new TableField[] { Agents.AGENTS.ID }, Keys.APP_USERS_PKEY, new TableField[] { AppUsers.APP_USERS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<CycleAssignmentsRecord, AgentsRecord> CYCLE_ASSIGNMENTS__CYCLE_ASSIGNMENTS_AGENT_ID_FKEY = Internal.createForeignKey(CycleAssignments.CYCLE_ASSIGNMENTS, DSL.name("cycle_assignments_agent_id_fkey"), new TableField[] { CycleAssignments.CYCLE_ASSIGNMENTS.AGENT_ID }, Keys.AGENTS_PKEY, new TableField[] { Agents.AGENTS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<CycleAssignmentsRecord, ServiceCyclesRecord> CYCLE_ASSIGNMENTS__CYCLE_ASSIGNMENTS_CYCLE_ID_FKEY = Internal.createForeignKey(CycleAssignments.CYCLE_ASSIGNMENTS, DSL.name("cycle_assignments_cycle_id_fkey"), new TableField[] { CycleAssignments.CYCLE_ASSIGNMENTS.CYCLE_ID }, Keys.SERVICE_CYCLES_PKEY, new TableField[] { ServiceCycles.SERVICE_CYCLES.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<RosterAgentsRecord, AgentsRecord> ROSTER_AGENTS__ROSTER_AGENTS_AGENT_ID_FKEY = Internal.createForeignKey(RosterAgents.ROSTER_AGENTS, DSL.name("roster_agents_agent_id_fkey"), new TableField[] { RosterAgents.ROSTER_AGENTS.AGENT_ID }, Keys.AGENTS_PKEY, new TableField[] { Agents.AGENTS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<RosterAgentsRecord, RostersRecord> ROSTER_AGENTS__ROSTER_AGENTS_ROSTER_ID_FKEY = Internal.createForeignKey(RosterAgents.ROSTER_AGENTS, DSL.name("roster_agents_roster_id_fkey"), new TableField[] { RosterAgents.ROSTER_AGENTS.ROSTER_ID }, Keys.ROSTERS_PKEY, new TableField[] { Rosters.ROSTERS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<RosterShiftTypesRecord, RostersRecord> ROSTER_SHIFT_TYPES__ROSTER_SHIFT_TYPES_ROSTER_ID_FKEY = Internal.createForeignKey(RosterShiftTypes.ROSTER_SHIFT_TYPES, DSL.name("roster_shift_types_roster_id_fkey"), new TableField[] { RosterShiftTypes.ROSTER_SHIFT_TYPES.ROSTER_ID }, Keys.ROSTERS_PKEY, new TableField[] { Rosters.ROSTERS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<RostersRecord, ServicesRecord> ROSTERS__ROSTERS_SERVICE_ID_FKEY = Internal.createForeignKey(Rosters.ROSTERS, DSL.name("rosters_service_id_fkey"), new TableField[] { Rosters.ROSTERS.SERVICE_ID }, Keys.SERVICES_PKEY, new TableField[] { Services.SERVICES.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<ServiceCadresRecord, ServicesRecord> SERVICE_CADRES__SERVICE_CADRES_SERVICE_ID_FKEY = Internal.createForeignKey(ServiceCadres.SERVICE_CADRES, DSL.name("service_cadres_service_id_fkey"), new TableField[] { ServiceCadres.SERVICE_CADRES.SERVICE_ID }, Keys.SERVICES_PKEY, new TableField[] { Services.SERVICES.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<ServiceCadresRecord, AppUsersRecord> SERVICE_CADRES__SERVICE_CADRES_USER_ID_FKEY = Internal.createForeignKey(ServiceCadres.SERVICE_CADRES, DSL.name("service_cadres_user_id_fkey"), new TableField[] { ServiceCadres.SERVICE_CADRES.USER_ID }, Keys.APP_USERS_PKEY, new TableField[] { AppUsers.APP_USERS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<ServiceCyclesRecord, ServicesRecord> SERVICE_CYCLES__SERVICE_CYCLES_SERVICE_ID_FKEY = Internal.createForeignKey(ServiceCycles.SERVICE_CYCLES, DSL.name("service_cycles_service_id_fkey"), new TableField[] { ServiceCycles.SERVICE_CYCLES.SERVICE_ID }, Keys.SERVICES_PKEY, new TableField[] { Services.SERVICES.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<ShiftStaffingRecord, ShiftTypesRecord> SHIFT_STAFFING__SHIFT_STAFFING_SHIFT_TYPE_ID_FKEY = Internal.createForeignKey(ShiftStaffing.SHIFT_STAFFING, DSL.name("shift_staffing_shift_type_id_fkey"), new TableField[] { ShiftStaffing.SHIFT_STAFFING.SHIFT_TYPE_ID }, Keys.SHIFT_TYPES_PKEY, new TableField[] { ShiftTypes.SHIFT_TYPES.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<ShiftTypesRecord, ServicesRecord> SHIFT_TYPES__SHIFT_TYPES_SERVICE_ID_FKEY = Internal.createForeignKey(ShiftTypes.SHIFT_TYPES, DSL.name("shift_types_service_id_fkey"), new TableField[] { ShiftTypes.SHIFT_TYPES.SERVICE_ID }, Keys.SERVICES_PKEY, new TableField[] { Services.SERVICES.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
 }
