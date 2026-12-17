@@ -420,7 +420,8 @@ rules:
         when: the day is checked as a rest day
         then: { rest_day: false }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 14:05 (F-004 point 3: the day after a night is considered a rest day instead of a worked day)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   # Replaces R-CYCLE-009 once approved (R-CYCLE-009 is then to be marked deprecated by a human).
   - id: R-CYCLE-027
@@ -437,7 +438,8 @@ rules:
         when: the cycle is computed
         then: { problems: [{ rule: R-WEEKLY-003 }] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 14:05 (F-004 point 2: yes, the average problem names only the rotation)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-028
     statement: A service that has a cycle cannot be made annualised; the cycle must be deleted first (R-CYCLE-013).
@@ -452,4 +454,5 @@ rules:
         when: the service is made annualised
         then: { allowed: true }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 14:05 (F-004 point 1: switching refused until someone deletes the cycle)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
