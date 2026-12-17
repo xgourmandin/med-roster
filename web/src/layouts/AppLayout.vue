@@ -22,8 +22,13 @@ const { profile, email, displayName } = useAuth()
 // @rule R-ACCESS-005 agents cannot see services, so no Services entry for them
 const nav = computed<NavItem[]>(() => [
   { label: 'Tableau de bord', icon: 'dashboard', to: '/', exact: true },
-  ...(profile.value && profile.value.role !== 'agent' ? [{ label: 'Services', icon: 'services', to: '/services' } as NavItem] : []),
-  { label: 'Agents', icon: 'agents' },
+  // @rule R-ACCESS-002 agents are managed by admins and cadres de santé
+  ...(profile.value && profile.value.role !== 'agent'
+    ? [
+        { label: 'Services', icon: 'services', to: '/services' } as NavItem,
+        { label: 'Agents', icon: 'agents', to: '/agents' } as NavItem,
+      ]
+    : []),
   { label: 'Plannings', icon: 'calendar' },
 ])
 // @rule R-SERVICE-011 @rule R-ACCESS-001 only an admin configures the establishment

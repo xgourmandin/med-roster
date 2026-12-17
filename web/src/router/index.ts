@@ -46,6 +46,12 @@ export const router = createRouter({
           meta: { title: 'Nouveau service' },
         },
         {
+          path: 'agents',
+          name: 'agents',
+          component: () => import('@/views/AgentsView.vue'),
+          meta: { title: 'Agents' },
+        },
+        {
           path: 'services/:id',
           name: 'service',
           component: () => import('@/views/ServiceView.vue'),

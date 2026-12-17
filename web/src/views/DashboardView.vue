@@ -191,47 +191,6 @@ const nextSteps = [
   background: currentColor;
 }
 
-/* Figures */
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 40%), 1fr));
-  gap: var(--space-4);
-}
-
-.stat {
-  display: flex;
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-
-.stat-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background: var(--color-primary-50);
-  color: var(--color-primary-700);
-}
-
-.stat-label {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.stat-value {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.02em;
-}
-
-.stat-hint {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
 /* Cards */
 
 .grid {

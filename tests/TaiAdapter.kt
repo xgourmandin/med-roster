@@ -335,6 +335,7 @@ private val serviceFactKeys = setOf(
 )
 
 private val openDetailsOf = Regex("the user opens the details of (.+)")
+private val suggestionsFor = Regex("the user looks for an existing agent to add to (.+)")
 private val addedTo = Regex("(?:the agent is added to|the user adds the agent to) (.+)")
 
 class HospitalAdapter : Adapter {
@@ -657,8 +658,10 @@ class HospitalAdapter : Adapter {
             else -> {
                 val target = addedTo.matchEntire(action)?.groupValues?.get(1)
                 val name = openDetailsOf.matchEntire(action)?.groupValues?.get(1)
+                val suggestionsTarget = suggestionsFor.matchEntire(action)?.groupValues?.get(1)
                 when {
                     target != null -> addTo(target)
+                    suggestionsTarget != null -> suggest(suggestionsTarget)
                     name != null -> {
                         val user = actor()
                         results["allowed"] = allowed(w.hospital.service(user, w.ensureService(name).id))
@@ -671,6 +674,20 @@ class HospitalAdapter : Adapter {
 
     private fun checkAgentForShift() {
         results["allowed"] = agentMayWork(world, facts["agent"] as Map<*, *>, facts["shift_type"] as Map<*, *>)
+    }
+
+    /**
+     * "the user looks for an existing agent to add to X": the given agents
+     * (email to service name, null for none) exist; records whether the user
+     * may look and the suggested emails, in the order the code gives them.
+     */
+    private fun suggest(target: String) {
+        val w = world
+        (facts["agents"] as Map<*, *>?).orEmpty().forEach { (email, service) -> w.existingAgent(email as String, service as String?) }
+        val user = actor()
+        val outcome = w.agentManagement.agentSuggestions(user, w.ensureService(target).id)
+        results["allowed"] = allowed(outcome)
+        results["suggested"] = (outcome as? Outcome.Done)?.value?.map { it.email }
     }
 
     /**
@@ -1420,6 +1437,32 @@ val invariants: Map<String, Invariant> = mapOf(
                 val expected = mayAdd && (from == null || from == target || actor.role == Role.ADMIN)
                 allowed(outcome) == expected &&
                     w.serviceName(w.store.agent(agent.id)!!.serviceId) == (if (expected) target else from)
+            }
+        },
+    ),
+    "R-AGENT-012" to Invariant(
+        arb = arbitrary {
+            mapOf(
+                "agents" to emails.associateWith { Arb.element(serviceNames).orNull().bind() },
+                "user_role" to Arb.element(roles).bind(),
+                "user_services" to subset(serviceNames).bind(),
+                "target" to Arb.element(serviceNames).bind(),
+            ).let { if (it["user_role"] == "agent") it + ("user_services" to emptyList<String>()) else it }
+        },
+        holds = { f, _ ->
+            hold { w ->
+                // The rule's examples (no target) look for an agent to add to cardiologie.
+                val target = f["target"] as String? ?: "cardiologie"
+                val agents = (f["agents"] as Map<*, *>?).orEmpty()
+                agents.forEach { (email, service) -> w.existingAgent(email as String, service as String?) }
+                val actor = w.user(f["user_role"] as String).also { w.assignTo(it, strings(f["user_services"])) }
+                val outcome = w.agentManagement.agentSuggestions(actor, w.ensureService(target).id)
+                val mayAdd = actor.role == Role.ADMIN || target in strings(f["user_services"])
+                // Exactly the agents the user could add: no service, or (admin) another service.
+                val addable = agents.filter { (_, service) -> service == null || (actor.role == Role.ADMIN && service != target) }.keys
+                if (!mayAdd) !allowed(outcome)
+                else allowed(outcome) && (outcome as Outcome.Done).value.map { it.email }.toSet() == addable &&
+                    outcome.value.size == addable.size
             }
         },
     ),

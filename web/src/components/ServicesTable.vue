@@ -39,7 +39,7 @@ function settings(s: Service): string[] {
   <article class="card">
     <header class="card-head">
       <div>
-        <h3>Services</h3>
+        <h3>{{ services ? `${services.length} service${services.length > 1 ? 's' : ''}` : 'Services' }}</h3>
         <p>{{ isAdmin ? 'Tous les services de l’établissement.' : 'Les services dont vous êtes responsable.' }}</p>
       </div>
       <RouterLink v-if="isAdmin" :to="{ name: 'service-new' }" class="btn btn-primary">Nouveau service</RouterLink>
