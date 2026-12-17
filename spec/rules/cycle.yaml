@@ -68,7 +68,8 @@ rules:
         when: a second cycle is saved for the service
         then: { allowed: false, reason: service_already_has_a_cycle }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answers 1 and 3: cycle saved on the service, only one cycle covering all shift types because some agents work day and night)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-005
     statement: Both an admin (any service) and a cadre de santé (only the services they are responsible for) can create and change a service's cycle.
@@ -86,7 +87,8 @@ rules:
         when: the user saves the service's cycle
         then: { allowed: true }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 2: same as shift types, R-ACCESS-008)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-006
     statement: A cycle is a whole number of weeks and its first day is a Monday.
@@ -98,7 +100,8 @@ rules:
         when: the cycle's days are listed
         then: { days: 14, first_day: monday, last_day: sunday }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 5; fits R-REST-005)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-007
     statement: Each day of a cycle line holds exactly one of the service's shift types, or rest.
@@ -120,7 +123,8 @@ rules:
         when: the cycle is checked
         then: { allowed: false, reason: unknown_shift_type }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 6)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-008
     statement: Only full-time agents can follow a cycle for now; part-time work is not handled yet.
@@ -135,7 +139,8 @@ rules:
         when: the agent is assigned to a cycle line
         then: { allowed: false, reason: part_time_not_handled }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 9: out of scope for now, full time only)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-009
     statement: A cycle is checked against the working-time and rest rules as soon as it is computed or edited, before it is saved, and every problem found names the line, the day and the rule broken.
@@ -147,7 +152,8 @@ rules:
         when: the cycle is computed
         then: { problems: [{ line: 1, day: "W1 Tue", rule: R-REST-001 }] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 10: validation right after compute so the user knows before saving)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-010
     statement: Because a cycle repeats, its checks run across the end of the cycle back to its start, as if the last day were followed by the first.
@@ -159,7 +165,8 @@ rules:
         when: the cycle is checked
         then: { allowed: false, reason: daily_rest_between_last_and_first_day }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 11)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-011
     statement: In a cycle, a shift counts as working time for its full length, from start to end, breaks included.
@@ -174,7 +181,8 @@ rules:
         when: the shift's hours are counted in the cycle
         then: { hours: 10 }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 12)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-012
     statement: A cycle has no target average weekly hours; only the caps apply (R-WEEKLY-001 to 003). Hours above 35 a week are turned into RTT later, outside the cycle.
@@ -189,7 +197,8 @@ rules:
         when: the cycle is checked
         then: { allowed: false, reason: average_over_39h }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 13)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-013
     statement: An annualised service (R-CYCLE-003) has no work cycle; annualisation replaces cycles.
@@ -204,7 +213,8 @@ rules:
         when: a cycle is saved for the service
         then: { allowed: true }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 15)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-014
     statement: Changing or deleting a service's cycle does not change rosters already computed, which keep the cycle they were computed with; the change applies from the next roster computed for the service.
@@ -217,7 +227,8 @@ rules:
         when: the cadre changes the cycle to 4 weeks and the February roster is computed
         then: { roster_2027_01_cycle_weeks: 6, roster_2027_02_cycle_weeks: 4 }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 16: same as shift types, R-SHIFT-013)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-015
     statement: The cycle is computed by the application from the service's shift types, its staffing requirement and the working-time and rest rules; the user can then change any day of any line by hand, and the checks run again (R-CYCLE-009).
@@ -232,7 +243,8 @@ rules:
         when: the user changes the day
         then: { checks_run_again: true }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up A: ok)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-016
     statement: "The cycle works as classic rotating trames: the cycle is made of rotations, each rotation has as many lines as the cycle has weeks, each line is one week (Monday to Sunday), and an agent who starts the cycle on a line of a rotation moves to the next line of that rotation each week, back to its first line after the last, so that every agent of a rotation works each of its lines in turn and the cycle lasts its number of weeks (at most 12, R-CYCLE-001)."
@@ -249,7 +261,8 @@ rules:
         when: the cycle is checked
         then: { allowed: false, reason: rotation_lines_differ_from_cycle_weeks }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up B: as in the classic rotating trame definition); 13:16 (answer 8: one cycle per agent, with a starting point); 13:26 (H and I: change earlier answers so a legal trame is always possible; several rotations of 'cycle weeks' lines keep the cycle within 12 weeks)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-017
     statement: Each rotation of the cycle, and so each of its lines, belongs to one corps; the lines of a corps cover that corps' staffing requirement, and an agent only follows a rotation of their own corps.
@@ -264,7 +277,8 @@ rules:
         when: the agent is assigned to the rotation
         then: { allowed: false, reason: rotation_of_another_corps }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up C: ok)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-018
     statement: The user picks the cycle's length in weeks; the number of rotations of each corps (and so its number of lines) is worked out when the cycle is computed, as the number that lets the cycle meet the staffing requirement of every shift type while following the working-time and rest rules.
@@ -276,7 +290,8 @@ rules:
         when: the cycle is computed
         then: { computed: true, infirmiers_lines_per_rotation: 6, infirmiers_lines_cover_staffing_every_day: true, problems: [] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up D: the number of lines must allow the solver to compute a trame that fulfils the staffing per shift type); 13:26 (I: whatever makes a legal trame possible)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-019
     statement: On every day of the cycle, the number of lines of a corps working a shift type equals the staffing requirement for that shift type and corps, using the weekday numbers Monday to Friday and the weekend numbers Saturday and Sunday; a day that differs is a problem.
@@ -291,7 +306,8 @@ rules:
         when: the cycle is checked
         then: { problems: [{ day: Mon, shift: J12, corps: infirmiers, expected: 4, actual: 5 }] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 14: the cycle must cover the staffing of each shift); 13:20 (follow-up E: exact, weekday/weekend)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-020
     statement: A cycle that still has problems can be saved as a draft, but only a cycle with no problem can be used to compute a roster.
@@ -306,7 +322,8 @@ rules:
         when: a roster is computed from the cycle
         then: { allowed: false, reason: cycle_has_problems }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:20 (F-004 follow-up F: ok)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-021
     statement: A rotation can be marked night only; its lines then hold only the service's night shifts and rest, and its agents rotate only among them. An agent of the night team only follows night-only rotations; an agent who works day and night may follow any rotation.
@@ -328,7 +345,8 @@ rules:
         when: the agent is assigned to the rotation
         then: { allowed: true }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 8: a line can be night only for agents who only work at night); 13:20 (follow-up G: ok); 13:26 (H: night-only lines form their own rotation so night-only agents never land on day lines)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-022
     statement: A cycle records its length in weeks and its rotations; each rotation records its corps, whether it is night only, and its lines; each line records the shift type or rest of each of its 7 days.
@@ -340,7 +358,8 @@ rules:
         when: the cycle is saved
         then: { saved_fields_include: [weeks, rotations] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16-13:26 (F-004 answers 4, 8, follow-ups B, C, H, I: fields follow from the rotation model)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-023
     statement: Because agents of a rotation start on different lines, the working-time and rest checks of a cycle are run on the sequence of weeks seen from every starting line of every rotation, over enough repetitions of the cycle to cover every fixed fortnight (R-REST-005) and every rolling 7-day window (R-WEEKLY-001).
@@ -352,7 +371,8 @@ rules:
         when: the cycle is checked
         then: { sequences_checked: [[L1, L2, L3], [L2, L3, L1], [L3, L1, L2]] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:26 (the trame must fit the legal rules for every agent; checking every starting line is Claude's reading of it)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-024
     statement: Before the cycle is computed, the user sets how many night-only rotations each corps gets; it is 0 unless set.
@@ -364,7 +384,8 @@ rules:
         when: the cycle is computed
         then: { night_only_rotations: { infirmiers: 1, aides_soignants: 0 } }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:29 (F-004 question J: ok with the proposal)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
 
   - id: R-CYCLE-025
     statement: A rest day is a calendar day with no working time at all; the day a night shift ends on is not a rest day.
@@ -379,4 +400,5 @@ rules:
         when: the day is checked as a rest day
         then: { rest_day: true }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:29 (F-004 question K: ok with the proposal, no working time at all)" }
-    status: draft
+    status: approved
+    approved_by: [xgourmandin]
