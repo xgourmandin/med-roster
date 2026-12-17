@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import {
-  cadreName,
   errorMessage,
   hospitalApi,
   nightPeriods,
@@ -10,6 +9,7 @@ import {
   type Service,
   type ServiceInput,
 } from '@/lib/hospital'
+import CadrePicker from '@/components/CadrePicker.vue'
 
 // A service's details (R-SERVICE-001). Only an admin changes them; a cadre de
 // santé sees them read-only (R-ACCESS-003). Required fields and the conditions
@@ -155,16 +155,7 @@ async function remove() {
 
     <fieldset class="card-body section" :disabled="readonly">
       <legend class="section-title required">Cadres de santé responsables</legend>
-      <div v-if="cadres" class="cadres">
-        <p v-if="cadres.length === 0" class="muted">Aucun utilisateur n’a le rôle cadre de santé.</p>
-        <label v-for="c in cadres" :key="c.id" class="check-row cadre">
-          <input v-model="form.cadreIds" type="checkbox" :value="c.id" />
-          <span>
-            {{ cadreName(c) }}
-            <small v-if="c.displayName && c.email">{{ c.email }}</small>
-          </span>
-        </label>
-      </div>
+      <CadrePicker v-if="cadres" v-model="form.cadreIds" :cadres="cadres" :disabled="readonly" input-id="s-cadres" class="cadres" />
       <p v-else class="secondary">
         <template v-if="isMine">Vous</template>
         <template v-if="isMine && otherCadres"> et </template>
@@ -314,16 +305,7 @@ fieldset {
 }
 
 .cadres {
-  display: grid;
   clear: both;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-2);
-}
-
-.cadre {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
 }
 
 .record {
