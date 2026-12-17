@@ -152,7 +152,7 @@ rules:
         when: the cycle is computed
         then: { problems: [{ line: 1, day: "W1 Tue", rule: R-REST-001 }] }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:16 (F-004 answer 10: validation right after compute so the user knows before saving)" }
-    status: approved
+    status: deprecated
     approved_by: [xgourmandin]
 
   - id: R-CYCLE-010
@@ -400,7 +400,7 @@ rules:
         when: the day is checked as a rest day
         then: { rest_day: true }
     source: { type: interview, ref: "xgourmandin, 2026-12-17 13:29 (F-004 question K: ok with the proposal, no working time at all)" }
-    status: approved
+    status: deprecated
     approved_by: [xgourmandin]
 
   # Replaces R-CYCLE-025 once approved (R-CYCLE-025 is then to be marked deprecated by a human).
