@@ -1,0 +1,63 @@
+feature:
+  id: F-004
+  intent: Let admins and a service's cadres de santé create a valid work cycle (a rotating pattern of shifts and rest days over a fixed number of weeks) for the service and assign agents to it at a starting week, the way mainstream rostering apps model rotating rosters, the cycle being checked against the working-time and rest rules.
+  # Contexts listed are the ones that change what a valid cycle is: the base
+  # rules, the 11 h daily rest agreement (R-REST-002) and annualisation
+  # (R-CYCLE-003, which replaces cycles). Agent contexts (night team, part
+  # time...) act through the agents assigned to the cycle.
+  contexts:
+    - fph_agent
+    - repos_quotidien_11h
+    - annualisation
+  decision_points:
+    # who and where
+    - cycle_scope
+    - cycle_config_roles
+    - cycles_per_service
+    - cycle_length_set_where
+    # what a cycle is
+    - cycle_fields
+    - cycle_unique_fields
+    - cycle_min_weeks
+    - cycle_max_weeks
+    - cycle_start_weekday
+    - cycle_day_content
+    - cycle_shifts_per_day_max
+    - cycle_rotation_model
+    # assigning agents
+    - cycle_agent_assignment
+    - cycles_per_agent
+    - night_team_agent_shifts
+    - cycle_part_time_agents
+    # validity checks on the cycle, repeated end to start
+    - cycle_validation_timing
+    - cycle_validation_wraps_around
+    - cycle_shift_hours_counted
+    - min_daily_rest_hours
+    - min_weekly_rest_hours
+    - rest_days_per_two_weeks
+    - min_consecutive_rest_days
+    - consecutive_rest_includes_sunday
+    - rest_days_window
+    - max_hours_rolling_7_days_incl_overtime
+    - max_weekly_hours_excl_overtime
+    - max_average_weekly_hours_over_cycle
+    - cycle_target_average_weekly_hours
+    - cycle_staffing_coverage_check
+    - cycle_allowed_when_annualised
+    # changes
+    - cycle_change_applies_to
+    - cycle_deletion_when_used
+  rules:
+    - R-SHIFT-010
+    - R-CYCLE-001
+    - R-REST-001
+    - R-REST-002
+    - R-REST-003
+    - R-REST-004
+    - R-REST-005
+    - R-WEEKLY-001
+    - R-WEEKLY-002
+    - R-WEEKLY-003
+  open_questions:
+    - "On 2026-12-15 the cycle length was kept off the service and set when a roster is computed. With cycles as saved patterns, is a cycle now saved on the service (with its own length) and picked when the roster is computed?"
